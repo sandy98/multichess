@@ -1,0 +1,43 @@
+CC = gcc
+CCXX = g++
+CFLAGS = -O3 -Wall
+CXXFLAGS = -O3 -Wall -std=gnu++23
+CXXINCLUDES = -I/usr/include/c++/11
+RLFLAGS = -lreadline -lhistory -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -lncurses -ltinfo
+
+all_c:	bin/game lib/libchess.so lib/libchess.a
+
+#game:	bin/game
+
+#libchess:	lib/libchess.so
+
+#objects: obj/game.o obj/position.o
+
+obj/moves.o:	src/common.h src/position.h src/moves.h src/moves.c
+	$(CC) src/moves.c $(CFLAGS) -fPIC -c -o obj/moves.o
+
+obj/game.o:	src/common.h src/position.h src/game.h src/game.c 
+	$(CC) src/game.c $(CFLAGS) -fPIC -c -o obj/game.o
+
+obj/position.o:	src/common.h src/position.h src/position.c
+	$(CC) src/position.c $(CFLAGS) -fPIC -c -o obj/position.o
+
+bin/game:	src/main.hpp src/main.cpp obj/game.o obj/position.o obj/moves.o
+	$(CCXX) src/main.cpp obj/game.o obj/position.o obj/moves.o $(CXXFLAGS) $(CXXINCLUDES) $(RLFLAGS) -o bin/game 
+
+lib/libchess.a:	obj/game.o obj/position.o obj/moves.o
+	ar rcs lib/libchess.a obj/game.o obj/position.o obj/moves.o
+
+lib/libchess.so:	obj/game.o obj/position.o obj/moves.o
+	$(CC) obj/game.o obj/position.o obj/moves.o $(CFLAGS) -shared -o lib/libchess.so 
+
+clean:
+	$(RM) lib/* bin/* obj/*.o
+
+install: lib/libchess.so
+	sudo cp lib/libchess.so /usr/local/lib/
+	sudo ldconfig
+
+uninstall:
+	sudo rm /usr/local/lib/libchess.so
+	sudo ldconfig

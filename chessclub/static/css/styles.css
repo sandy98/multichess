@@ -1,0 +1,460 @@
+/* Mobile-first sticky shell & base styles for your Oxi application */
+:root {
+    --oxi-primary: #008080;
+    --oxi-primary-dark: #006666;
+    --oxi-accent: #4682b4;
+    --oxi-accent-dark: #356691;
+    --oxi-danger: #c62828;
+    --oxi-bg: #f4f6f8;
+    --oxi-card: #ffffff;
+    --oxi-text: #1f2933;
+    --oxi-muted: #52606d;
+    --oxi-border: #d9e2ec;
+    --oxi-radius: 10px;
+    --oxi-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--oxi-bg);
+    color: var(--oxi-text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+}
+
+nav.oxi-nav {
+    flex: 0 0 auto;
+    width: 100%;
+    z-index: 20;
+    padding-top: env(safe-area-inset-top, 0px);
+}
+
+flex-menu:not(:defined) {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s ease;
+}
+
+/* Far-right navbar auth widget (inline login form or user + logout) */
+.oxi-nav-auth {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.4rem 0.5rem;
+    width: 100%;
+    background: var(--oxi-primary);
+    color: #ffffff;
+}
+
+.oxi-nav-login {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    margin: 0;
+}
+
+.oxi-nav-login input[type="text"],
+.oxi-nav-login input[type="password"] {
+    width: 100%;
+    min-height: 26px;
+    height: 26px;
+    padding: 0.1rem 0.45rem;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    background: #ffffff;
+    color: var(--oxi-text);
+}
+
+.oxi-nav-pw {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.oxi-nav-pw input {
+    padding-right: 1.7rem !important;
+}
+
+.oxi-nav-eye {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--oxi-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.oxi-nav-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 24px;
+    height: 24px;
+    padding: 0 0.65rem;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(0, 0, 0, 0.22);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.oxi-nav-btn:hover {
+    background: rgba(0, 0, 0, 0.38);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.oxi-nav-user {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+main.oxi-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding-top: 2.75rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+}
+
+.oxi-container {
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 1rem;
+    flex: 1;
+}
+
+.oxi-hero {
+    text-align: center;
+    padding: 1.25rem 1rem 1rem;
+}
+
+.oxi-logo {
+    width: 80px;
+    height: 80px;
+    border-radius: 16px;
+    object-fit: cover;
+    box-shadow: var(--oxi-shadow);
+    margin-bottom: 0.75rem;
+}
+
+.oxi-badge {
+    display: inline-block;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: #e0f2f1;
+    color: var(--oxi-primary-dark);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.card {
+    background: var(--oxi-card);
+    border: 1px solid var(--oxi-border);
+    border-radius: var(--oxi-radius);
+    box-shadow: var(--oxi-shadow);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.oxi-field {
+    margin-bottom: 0.85rem;
+}
+
+.oxi-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: var(--oxi-text);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+select {
+    width: 100%;
+    min-height: 42px;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #cbd2d9;
+    border-radius: 6px;
+    font-size: 0.96rem;
+    font-family: inherit;
+    background: #ffffff;
+    color: var(--oxi-text);
+}
+
+input:focus,
+select:focus {
+    outline: 2px solid rgba(0, 128, 128, 0.28);
+    border-color: var(--oxi-primary);
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 42px;
+    padding: 0.55rem 1.05rem;
+    border-radius: 8px;
+    border: none;
+    background: var(--oxi-primary);
+    color: #fff;
+    font-size: 0.94rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.btn:hover {
+    background: var(--oxi-primary-dark);
+    text-decoration: none;
+}
+
+.btn-accent {
+    background: var(--oxi-accent);
+}
+
+.btn-accent:hover {
+    background: var(--oxi-accent-dark);
+}
+
+.btn-danger {
+    background: var(--oxi-danger);
+}
+
+.btn-danger:hover {
+    background: #a31f1f;
+}
+
+.btn-sm {
+    min-height: 34px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.85rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table.oxi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.93rem;
+}
+
+table.oxi-table th,
+table.oxi-table td {
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--oxi-border);
+}
+
+table.oxi-table th {
+    background: #f8fafc;
+    color: var(--oxi-muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.flash {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 0.9rem;
+    margin-bottom: 0.85rem;
+    border-radius: 6px;
+    font-weight: 600;
+    border-left: 4px solid var(--oxi-primary);
+    background: #e0f2f1;
+    color: var(--oxi-primary-dark);
+}
+
+.flash-close {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.08);
+    color: inherit;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.flash-close:hover {
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.flash-success { background: #e8f5e9; color: #2e7d32; border-left-color: #2e7d32; }
+.flash-info    { background: #e3f2fd; color: #1565c0; border-left-color: #1565c0; }
+.flash-warning { background: #fff8e1; color: #e65100; border-left-color: #e65100; }
+.flash-error   { background: #ffebee; color: #c62828; border-left-color: #c62828; }
+
+h1, h2, h3 {
+    color: var(--oxi-accent);
+    margin-top: 0;
+    line-height: 1.25;
+}
+
+h1 {
+    font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+}
+
+code {
+    background: #eaf0f6;
+    color: #102a43;
+    padding: 0.12rem 0.38rem;
+    border-radius: 4px;
+    font-size: 0.9em;
+}
+
+img, video {
+    max-width: 100%;
+    height: auto;
+}
+
+a {
+    color: var(--oxi-primary);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+footer.oxi-footer {
+    flex: 0 0 auto;
+    text-align: center;
+    padding: 0.65rem 1rem max(0.65rem, env(safe-area-inset-bottom, 0px));
+    font-family: monospace;
+    font-size: 0.82rem;
+    color: var(--oxi-muted);
+    border-top: 1px solid var(--oxi-border);
+    background: #fff;
+}
+
+/* Tablet & landscape navbar enhancements */
+@media (min-width: 640px) {
+    .oxi-container {
+        padding: 1.5rem 1.25rem;
+    }
+
+    .card {
+        padding: 1.6rem 2rem;
+    }
+
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 960px) {
+    .oxi-nav-auth {
+        position: fixed;
+        top: 0;
+        right: 0.6rem;
+        width: auto;
+        height: 26px;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0;
+        background: transparent;
+        z-index: 10001;
+    }
+
+    .oxi-nav-login {
+        flex-direction: row;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .oxi-nav-login input[type="text"],
+    .oxi-nav-login input[type="password"] {
+        width: 132px;
+        min-height: 20px;
+        height: 20px;
+        font-size: 0.76rem;
+    }
+
+    .oxi-nav-btn {
+        min-height: 20px;
+        height: 20px;
+        padding: 0 0.55rem;
+        font-size: 0.75rem;
+    }
+
+    .grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}

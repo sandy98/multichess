@@ -1,0 +1,17 @@
+.clj-kondo
+.lsp
+.vscode
+.game_history.txt
+C/bin/*
+C/lib/*
+C/obj/*
+C/src/tests/rl_gcc
+C/src/tests/rl_clang
+C/src/tests/rl_tcc
+games/data/
+**/__pycache__/
+*.pyc
+chessclub/logs/
+chessclub/sessions/
+
+

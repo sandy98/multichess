@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta charset="utf-8">
+        <title>Chess.wasm Test Page</title>
+        <style>
+            :root {
+                font-size: 16pt;
+                --square-size: 50;
+                --figure-size: calc(var(--square-size) * 0.9pt);
+            }
+            body {
+                padding: 0;
+                padding-left: 1rem;
+                font-family: Arial, Helvetica, sans-serif;
+            }
+            body.custom-cursor-active * {
+                cursor: wait !important;
+            }            
+            input[name="txt-move"] {
+                width: 5rem;
+                max-width: 5rem;
+                background-color: aliceblue;
+                border: solid 1px steelblue;
+                text-align: center;
+            }
+            .bigbold {
+                font-size: 1.5rem; 
+                font-weight: bold;
+            }
+            button.bigbold {
+                background-color: steelblue;
+                color: white;
+                border: solid 1px steelblue;
+                border-radius: 5px;
+                padding: 5px 10px;
+                cursor: pointer;
+            }
+            button.bigbold:hover {
+                background-color: rgb(19, 64, 100);
+                border: solid 1px rgb(70, 130, 180);
+            }
+            button.bigbold:active {
+                background-color: rgb(96, 96, 156);
+                border: solid 1px rgb(25, 25, 112);
+            }
+            input:disabled {
+                background-color: pink;
+                border: solid 1px red;
+            }
+            .stats {
+                font-size: 125%; 
+                font-weight: bold; 
+                padding: 3px;
+                padding-left: 1rem;
+                padding-right: 1rem; 
+                border: solid 1px;
+                border-radius: 3px;
+                width: fit-content;
+            }
+            .square:hover {
+                cursor: pointer;
+            }
+            .red {color: red;}
+            .steelblue {color: steelblue;}
+            .teal {color: teal;}
+            #board-holder {
+                user-select: none;
+            }
+            .info-board {
+                display: flex;
+                flex-direction: row;
+                justify-content: center;
+                align-items: flex-start;
+            }
+            #pgn-info {
+                display: flex;
+                flex-direction: column;
+                margin-left: 1rem;
+                width: 50%;
+                min-width: 50%;
+            }
+            #pgn-info textarea {
+                width: 50rem;
+                height: 15rem;
+                font-size: 120%;
+            }
+            .buttons {
+                display: flex;
+                flex-direction: row;
+                justify-content: space-around;
+                align-items: center;
+                padding: 3px;
+                border: solid 1px steelblue;
+                border-radius: 3px;
+            }   
+        </style>
+    </head>
+    <body>
+        <template id="board-template">
+            <style>
+                .board {
+                    display: flex;
+                    flex-direction: column;
+                    width: calc((var(--square-size) * 8pt));
+                    min-width: calc((var(--square-size) * 8pt));;
+                    max-width: calc((var(--square-size) * 8pt));;
+                    height: calc((var(--square-size) * 8pt));;
+                    min-height: calc((var(--square-size) * 8pt));;
+                    max-height: calc((var(--square-size) * 8pt));;
+                    border: solid 1px;
+                    margin-left: 1rem;
+                }
+                .rank {
+                    display: flex;
+                    flex-direction: row;
+                    width: calc(var(--square-size) * 8pt);;
+                    min-width: calc(var(--square-size) * 8pt);
+                    max-width: calc(var(--square-size) * 8pt);
+                    height: calc(var(--square-size) * 1pt);
+                    min-height: calc(var(--square-size) * 1pt);
+                    max-height: calc(var(--square-size) * 1pt);
+                }
+                .square {
+                    display: flex;
+                    flex-direction: column;
+                    width: calc(var(--square-size) * 1pt);
+                    min-width: calc(var(--square-size) * 1pt);
+                    max-width: calc(var(--square-size) * 1pt);
+                    height: calc(var(--square-size) * 1pt);
+                    min-height: calc(var(--square-size) * 1pt);
+                    max-height: calc(var(--square-size) * 1pt);
+                    justify-content: center;
+                    align-items: center;
+                    font-size: var(--figure-size);
+                }
+                .dark {
+                    background-color: rgb(177, 206, 229);
+                }
+                .light {
+                    background-color: aliceblue;
+                }
+            </style>
+            <div class="board">
+                <div class="rank">
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                </div>
+                <div class="rank">
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                </div>
+                <div class="rank">
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                </div>
+                <div class="rank">
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                </div>
+                <div class="rank">
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                </div>
+                <div class="rank">
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                </div>
+                <div class="rank">
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                </div>
+                <div class="rank">
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                    <div class="square dark"></div>
+                    <div class="square light"></div>
+                </div>
+            </div>
+        </template>
+        <h2 class="greeting" style="text-align: center; color: steelblue;">
+            Wasm Chess Test
+        </h2>
+        <!-- <p>&nbsp;</p> -->
+        <div class="info-board">
+            <div id="board-holder"></div>
+            <div id="pgn-info">
+                <textarea name="pgn-text" id="pgn-text" readonly>
+                </textarea>
+                &nbsp;
+                <select name="pgn-list" id="pgn-list" class="bigbold">
+                    <option selected disabled value="">Select a game collection</option>
+                </select>
+                &nbsp;
+                <select name="" id="pgn-games" class="bigbold">
+                    <option selected disabled value="">Select a game</option>
+                </select>
+                &nbsp;
+                <div class="buttons">
+                    <button id="btn-first" onclick="goFirst()" class="bigbold">First</button>
+                    <button id="btn-prev" onclick="goPrevious()" class="bigbold">Previous</button>
+                    <button id="btn-next" onclick="goNext()" class="bigbold">Next</button>
+                    <button id="btn-last" onclick="goLast()" class="bigbold">Last</button>
+                </div>
+            </div>
+        </div>
+        <p>&nbsp;</p>
+        <div style="font-size: 150%;">
+            <div style="display: flex; flex-direction: row; text-align: center;">
+                <label for="txt-move">Enter your move:&nbsp;&nbsp;</label>
+                <input type="text" name="txt-move" id="txt-move" class="bigbold" />
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                <label>Set square:&nbsp;&nbsp;</label>
+                <select name="cbo-squares" id="cbo-squares" class="bigbold">
+                    <option value="0">a1</option><option value="1">b1</option><option value="2">c1</option>
+                    <option value="3">d1</option><option value="4">e1</option><option value="5">f1</option>
+                    <option value="6">g1</option><option value="7">h1</option>
+                    <option value="8">a2</option><option value="9">b2</option><option value="10">c2</option>
+                    <option value="11">d2</option><option value="12">e2</option><option value="13">f2</option>
+                    <option value="14">g2</option><option value="15">h2</option>
+                    <option value="16">a3</option><option value="17">b3</option><option value="18">c3</option>
+                    <option value="19">d3</option><option value="20">e3</option><option value="21">f3</option>
+                    <option value="22">g3</option><option value="23">h3</option>
+                    <option value="24">a4</option><option value="25">b4</option><option value="26">c4</option>
+                    <option value="27">d4</option><option value="28">e4</option><option value="29">f4</option>
+                    <option value="30">g4</option><option value="31">h4</option>
+                    <option value="32">a5</option><option value="33">b5</option><option value="34">c5</option>
+                    <option value="35">d5</option><option value="36">e5</option><option value="37">f5</option>
+                    <option value="38">g5</option><option value="39">h5</option>
+                    <option value="40">a6</option><option value="41">b6</option><option value="42">c6</option>
+                    <option value="43">d6</option><option value="44">e6</option><option value="45">f6</option>
+                    <option value="46">g6</option><option value="47">h6</option>
+                    <option value="48">a7</option><option value="49">b7</option><option value="50">c7</option>
+                    <option value="51">d7</option><option value="52">e7</option><option value="53">f7</option>
+                    <option value="54">g7</option><option value="55">h7</option>
+                    <option value="56">a8</option><option value="57">b8</option><option value="58">c8</option>
+                    <option value="59">d8</option><option value="60">e8</option><option value="61">f8</option>
+                    <option value="62">g8</option><option value="63">h8</option>
+                </select>
+                &nbsp;
+                <select name="cbo-figures" id="cbo-figures" class="bigbold">
+                    <option value="0">Empty</option>
+                    <option value="P">White Pawn</option>
+                    <option value="R">White Rook</option>
+                    <option value="N">White Knight</option>
+                    <option value="B">White Bishop</option>
+                    <option value="Q">White Queen</option>
+                    <option value="K">White King</option>
+                    <option value="p">Black Pawn</option>
+                    <option value="r">Black Rook</option>
+                    <option value="n">Black Knight</option>
+                    <option value="b">Black Bishop</option>
+                    <option value="q">Black Queen</option>
+                    <option value="k">Black King</option>
+                </select>
+                &nbsp;
+                <button id="btn-set-square" class="bigbold" title="Set square">Set Square</button>
+            </div>
+            <p>
+                <button id="btn-new-game" class="bigbold" title="Start a new game" onclick="newGame">New Game</button>
+                &nbsp;
+                <select class="bigbold" name="cbo-fens" id="cbo-fens">
+                    <option selected value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1">
+                        Default
+                    </option>
+                    <option value="rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2">
+                        Sicilian
+                    </option>
+                    <option value="rnbqkbnr/pp2pppp/2p5/3p4/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq d6 0 3">
+                        Caro Kan
+                    </option>
+                    <option value="rnbqkbnr/pppp1ppp/4p3/8/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2">
+                        French
+                    </option>
+                    <option value="4k3/4P3/4K3/8/8/8/8/8 b - - 5 50">
+                        Stalemate
+                    </option>
+                    <option value="4k3/4P3/4K3/8/8/8/8/8 w - - 5 50">
+                        Non stalemate
+                    </option>
+                    <option value="r1bqnbnr/pppkppPp/7R/3p4/8/8/PPPPPPP1/RNBQKBN1 w Q - 3 6">
+                        Checkmate with a little help from black... :-)
+                    </option>
+                    <option value="rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3">
+                        Crazy man checkmate :-))
+                    </option>
+                </select>                
+                &nbsp;
+                <button id="btn-increase-board" class="bigbold" title="Increase board size">
+                    &nbsp;+&nbsp;
+                </button>
+                &nbsp;
+                <button id="btn-decrease-board" class="bigbold" title="Decrease board size">
+                    &nbsp;-&nbsp;
+                </button>
+            </p>
+        </div>
+        <p id="game-stats" class="stats">&nbsp;</p>
+
+
+        <script type="module">
+            String.prototype.undash = function() {
+                return this.replace(/\-+/g, ' ');
+            }
+            String.prototype.capitalize = function() {
+               return `${this[0].toUpperCase()}${this.slice(1).toLowerCase()}`;
+            }
+            String.prototype.title = function() {
+                return this.split(/\s+/g).map(w => w.capitalize()).join(' ');
+            }
+
+            window.current_pos = 0;
+
+            import { ChessGame, chessModuleFunctions, ecocodes, 
+                ecocodes_sorted_by_mc_desc, move_counts, classifyGame} from "./chessloader.js";
+
+            window.ChessGame = ChessGame;
+            window.chessModuleFunctions = chessModuleFunctions;
+            window.ecocodes = ecocodes;
+            window.ecocodes_sorted_by_mc_desc = ecocodes_sorted_by_mc_desc;
+            window.move_counts = move_counts;
+            window.classifyGame = classifyGame;
+
+            window.chessWorker = new Worker('./worker.js', { type: 'module' });
+            chessWorker.onmessage = (e) => {
+                if (e.data.type === 'GAME_HEADER') {
+                    const select = document.getElementById('pgn-games');
+                    const option = document.createElement('option');
+                    option.text = e.data.label;
+                    option.value = e.data.id; // Guardamos el puntero como referencia
+                    // option.value = e.data.pgn; // Guardamos el PGN completo como referencia
+                    select.add(option);
+                    if (select.options.length === 1) {
+                        select.selectedIndex = 0;
+                        onGameChange({target: select});
+                    }
+                    } else if (e.data.type === 'FULL_GAME_BINARY') {
+                    console.log(`Received binary data for game ID: ${e.data.id}, size: ${e.data.buffer.byteLength} bytes`);
+                    if (!window.game) window.game = new ChessGame(null);
+                    window.game?._module.HEAPU8.set(new Uint8Array(e.data.buffer), window.game._game); // Inyectamos el nuevo juego en el heap
+                    const ev = {detail: {origin: window.game, position: 0}};
+                    setTimeout(() => {
+                        document.body.classList.remove('custom-cursor-active');
+                        handleEvent(ev);
+                    }, 10);
+                }
+            }
+
+            
+            const templateHtml = document.querySelector('#board-template').innerHTML
+            document.querySelector('#board-holder').innerHTML = templateHtml; 
+
+            window.addEventListener('game_create', ev => {
+                return handleEvent(ev);
+            });
+            window.addEventListener('game_move', ev => {
+                // console.log("Received event: 'game_move'.");
+                handleEvent(ev);
+                current_pos = ev.detail.origin.game_length() - 1;
+                ev.detail.origin.showFigurines();
+                return true;
+            });
+            window.addEventListener('square_reset', ev => {
+                return handleEvent(ev);
+            });
+
+            window.goFirst = () => {
+                if (!window.game) return; 
+                    current_pos = 0;
+                    const ev = {detail: {origin: game}};
+                    handleEvent(ev);
+            }
+            window.goPrevious = () => {
+                    if (window.game && current_pos > 0) {
+                        current_pos -= 1;
+                        const ev = {detail: {origin: game}};
+                        handleEvent(ev);
+                    }
+                }
+            window.goLast = () => {
+                if (!window.game) return; 
+                    current_pos = game.game_length() - 1;
+                    const ev = {detail: {origin: game}};
+                    handleEvent(ev);
+            }
+            window.goNext = () => {
+                    if (window.game && current_pos < (game.game_length() - 1)) {
+                        current_pos += 1;
+                        const ev = {detail: {origin: game}};
+                        handleEvent(ev);
+                    }
+            }
+            window.showStats = () => {
+                if (!window.game) return false; 
+                game.setHeader("ECO", classifyGame(game._game));
+                window.statsHolder = document.querySelector('#game-stats');
+                statsHolder.innerHTML = `<span class="steelblue">${window.game.san}</span>   ${window.game.result}   <span class="red">/</span>   <span class="teal">${game.fen}</span>`;
+                document.querySelector('#txt-move').focus();
+                document.querySelector('[name="pgn-text"]').value = window.game.pgn;
+                document.querySelector('[name="pgn-text"]').scrollTop = document.querySelector('[name="pgn-text"]').scrollHeight;
+                return true;
+            }
+            window.newGame = () => {
+                if (window.game) chessModuleFunctions.free_game(window.game._game);
+                current_pos = 0;
+                const fen = document.querySelector('[name="cbo-fens"]').value;
+                window.game = ChessGame ? new ChessGame(fen) : null;
+                if (game && game.defined) {
+                    document.querySelector('#txt-move').setAttribute('disabled', 'true');
+                } else {
+                    document.querySelector('#txt-move').removeAttribute('disabled');
+                }
+                if (!document.querySelector('#txt-move').disabled) {
+                    document.querySelector('#txt-move').focus();
+                }
+                return true;
+            }
+            window.onMove = () => {
+                const txtMove = document.querySelector('#txt-move');
+                if (txtMove.value.length) {
+                    const result = window.game.move(txtMove.value);
+                    if (!result) console.log("Bad move!");
+                    txtMove.value = "";
+                    current_pos = game.game_length() - 1;
+                    showStats();
+                    game.showFigurines(current_pos);
+                }
+                if (game.defined) {
+                    document.querySelector('#txt-move').setAttribute('disabled', 'true');
+                } else {
+                    document.querySelector('#txt-move').removeAttribute('disabled');
+                }
+                if (!document.querySelector('#txt-move').disabled) {
+                    document.querySelector('#txt-move').focus();
+                }
+                return true;
+            }
+            window.incBoard = () => {
+                const st_square_size = document.documentElement.style.getPropertyValue('--square-size') || 50;
+                let square_size = parseFloat(st_square_size);
+                square_size += square_size * 0.1;
+                document.documentElement.style.setProperty('--square-size', square_size.toString());
+                document.querySelector('#txt-move').focus();
+                return true;
+            }
+            window.decBoard = () => {
+                const st_square_size = document.documentElement.style.getPropertyValue('--square-size') || 50;
+                let square_size = parseFloat(st_square_size);
+                square_size -= square_size * 0.1;
+                document.documentElement.style.setProperty('--square-size', square_size.toString());
+                document.querySelector('#txt-move').focus();
+                return true;
+            }
+            window.handleEvent = function(ev) {
+                const g = ev.detail.origin;
+                if (ev.detail.position !== undefined) {
+                    current_pos = ev.detail.position;
+                }
+                g.showFigurines(current_pos);
+                showStats();
+                setTimeout(() => {
+                    if (g.defined) {
+                        let draw_text = '';
+                        if (g.lowmaterial) draw_text = 'Draw (low material)';
+                        if (g.seventyfiveMovesRule) draw_text = 'Draw (75 moves rule)';
+                        if (g.fivefoldRepetition) draw_text = 'Draw (fivefold repetition)';
+                        if (g.stalemate) draw_text = 'Draw (stalemate)';
+                        const text = g.checkmate ? 'Checkmate!' : draw_text;
+                        const message = `${g.san} ${text}   ${g.result}`;
+                        document.querySelector('#txt-move').disabled = true;
+                        if (current_pos === (g.game_length() - 1))  {
+                            alert(message);
+                        }
+                    } else {
+                        document.querySelector('#txt-move').removeAttribute('disabled');
+                        document.querySelector('#txt-move').focus();
+                    }
+                    return true;
+                }, 10);
+                return true;
+            }
+            window.onGameChange = function(ev) {
+                document.body.classList.add('custom-cursor-active');
+                const idSeleccionado = parseInt(ev.target.value);
+                chessWorker.postMessage({ type: 'GET_BINARY_GAME', id: idSeleccionado }); 
+                return true;
+            }
+            window.loadPgnList = async () => {
+                console.log("Loading PGN list...");
+                const pgnlist = document.querySelector('#pgn-list');
+                const response = await fetch('/games/');
+                const responsetext = await response.text();
+                const div = document.createElement('div');
+                div.innerHTML = responsetext;
+                const links = div.querySelectorAll('a');
+                pgnlist.replaceChildren();
+                links.forEach(link => {
+                    const option = document.createElement('option');
+                    option.value = `./games/${link.textContent}`;
+                    option.textContent = link.textContent.split('.')[0].undash().title();
+                    pgnlist.appendChild(option);
+                    if (pgnlist.options.length === 1) {
+                        pgnlist.selectedIndex = 0;
+                        onPgnListChange({target: pgnlist});
+                    }
+                });
+            }
+            window.onPgnListChange = function(ev) {
+                const gamesfile = ev.target.value;
+                if (gamesfile) {
+                    document.querySelector('#pgn-games').replaceChildren();
+                    // document.body.style.cursor = "wait";
+                    chessWorker.postMessage({type: 'LOAD_FILE',  url: gamesfile, filename: 'games.pgn' });
+                }
+                return true;
+            }
+            loadPgnList();
+            newGame();
+        </script>
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                document.querySelector('#btn-new-game').addEventListener('click', ev => window.newGame());
+                document.querySelector('#txt-move').addEventListener('change', ev => window.onMove());
+                document.querySelector('#board-holder').addEventListener('dblclick', ev => {
+                    if (window.game) {
+                        window.game.flip();
+                        window.game.showFigurines(current_pos);
+                    }
+                    document.querySelector('#txt-move').focus();
+                });
+                document.querySelector('#btn-increase-board').addEventListener('click', ev => incBoard(ev));
+                document.querySelector('#btn-decrease-board').addEventListener('click', ev => decBoard(ev));
+                // document.querySelector('#pgn-games').addEventListener('click', onGameChange);
+                document.querySelector('#pgn-games').addEventListener('change', ev => onGameChange(ev));
+                document.querySelector('#pgn-list').addEventListener('change', ev => onPgnListChange(ev));
+                // document.querySelector('#pgn-list').addEventListener('click', ev => onPgnListChange());
+                document.querySelector('select[name="cbo-fens"]').addEventListener('click', ev => newGame(ev));
+                document.querySelector('select[name="cbo-fens"]').addEventListener('change', ev => newGame(ev));
+                document.querySelector('#btn-set-square').addEventListener('click', ev => {
+                    const square = parseInt(document.querySelector('#cbo-squares').value);
+                    const figure = document.querySelector('#cbo-figures').value;
+                    if (window.game) {
+                        window.game.setSquare(square, figure);
+                    }
+                });
+                document.querySelector('#txt-move').focus();
+            });
+        </script>
+</body>
+</html>

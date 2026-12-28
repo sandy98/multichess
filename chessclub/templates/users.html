@@ -1,0 +1,66 @@
+{#extends "layout.html" #}
+
+{#block title #}Users &mdash; chessclub{#endblock #}
+
+{#block contents #}
+<div class="oxi-container">
+    <section class="card">
+        <h1>{% if is_admin %}Users (View / Edit){% else %}Users (View){% endif %}</h1>
+        <p style="color: var(--oxi-muted);">
+            Stored in SQLite (<code>data/app.sqlite</code>) via <code>User(OxiModel)</code>.
+        </p>
+        <div class="table-wrap">
+            <table class="oxi-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Nickname</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        {% if is_admin %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {{ users_rows_html|safe }}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    {% if is_admin %}
+    <section class="card">
+        <h2>Add User</h2>
+        <form method="POST" action="/users/create">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="grid">
+                <div class="oxi-field">
+                    <label for="u-fullname">Full Name</label>
+                    <input id="u-fullname" type="text" name="fullname" required maxlength="120">
+                </div>
+                <div class="oxi-field">
+                    <label for="u-nickname">Nickname</label>
+                    <input id="u-nickname" type="text" name="nickname" required maxlength="60">
+                </div>
+                <div class="oxi-field">
+                    <label for="u-email">Email</label>
+                    <input id="u-email" type="email" name="email" required maxlength="120">
+                </div>
+                <div class="oxi-field">
+                    <label for="u-role">Role</label>
+                    <select id="u-role" name="role">
+                        <option value="user">user</option>
+                        <option value="admin">admin</option>
+                    </select>
+                </div>
+                <div class="oxi-field">
+                    <label for="u-password">Password</label>
+                    <input id="u-password" type="password" name="password" required>
+                </div>
+            </div>
+            <button type="submit" class="btn">Create User</button>
+        </form>
+    </section>
+    {% endif %}
+</div>
+{#endblock #}

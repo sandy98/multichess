@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Wasm Chess Board</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <!--[if lt IE 9]><script src="js/html5shiv-printshiv.js" media="all"></script><![endif]-->
+    <style>
+        :root {
+            font-size: 16px;
+        }
+        body {
+            background-color: #f0f0f0;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        dialog {
+            min-width: 80rem;
+        }
+        dialog::backdrop {
+            background-color: black;
+            opacity: 0.5;
+        }
+        .renglon {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            border-radius: 5px;
+            border: solid 1px;
+            padding: 10px;            
+        }
+        .bordered {
+            border: solid 1px;
+        }
+        .test {
+            color: paleturquoise;
+        }
+        .two-panels {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-around;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        .right-panel, .board-holder {
+            display: flex;
+            flex-direction: column;
+            align-content: flex-start;
+            gap: 1rem;
+        }
+        .controls {
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            border: solid 1px;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        button {
+            cursor: pointer;
+        }
+        .big {
+            font-size: 18pt;
+            font-weight: bolder;
+            padding: 16px;
+            border: solid 1px white;
+            border-radius: 8px;
+            width: 8rem;
+            max-width: 25rem;
+            min-width: fit-content;
+        }
+        .blue {
+            background-color: steelblue;
+            color:white;
+        }
+        button.blue:hover {
+            background-color: navy;
+        }
+        button.blue:active {
+            background-color: blueviolet;
+        }
+        .row {
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-around;
+        }
+        dialog .row {
+            justify-content: space-between;
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <dialog id="games-dlg">
+        <h2 class="blue" style="text-align: center; padding: 10px; border-radius: 5px;">Memorable games</h2>
+        <form method="dialog">
+            <div class="row">
+                <label class="big" for="pgn-list">List of game collections</label>
+                <select class="big" name="pgn-list" id="pgn-list" class="big"></select>
+            </div>
+            <div class="row">
+                <label class="big" for="game-list">List of games</label>
+                <select class="big" name="game-list" id="game-list" class="big" autofocus></select>
+            </div>
+            <p style="text-align: center;">
+                <button class="big blue" value="ok">OK</button>
+                <button class="big blue" value="">Cancel</button>
+            </p>
+        </form>
+    </dialog>
+    <h1 style="text-align: center; 
+                color: steelblue; 
+                font-family: sans-serif;
+                font-size: 32pt;
+                user-select: none;"
+    >
+        Wasm Chess Board
+    </h1>
+    <hr>
+    <div class="two-panels">
+        <div class="board-holder">
+            <img id="inmortals" src="img/anderssen-kieseritzky.jpg" alt="Inmortals">
+            <chess-board square-size="64" board-theme="green" style="display: none;"></chess-board>
+        </div>
+        <div class="right-panel">
+            <div class="renglon">
+                <chess-clock player="w" board-theme="green"></chess-clock>
+                <chess-clock player="b" board-theme="green"></chess-clock>
+            </div>
+            <textarea name="pgn" id="pgn" disabled 
+                style="font-size: 16pt; border: solid 1px; width: 100%; min-height: 25rem; max-height: 25rem;"
+            ></textarea>
+            <div class="controls">
+                <button class="big blue" onclick="board.goFirst();"> &lt;&lt; </button>
+                <button class="big blue" onclick="board.goPrev();"> &lt; </button>
+                <button class="big blue" onclick="board.goNext();"> &gt; </button>
+                <button class="big blue" onclick="board.goLast();"> &gt;&gt; </button>
+                <span>&nbsp;</span>
+                <button class="big blue" onclick="board.flip();">Flip&nbsp;</button>
+                <button class="big blue" onclick="board.resign(board.activeColor);">Resign&nbsp;</button>
+                <button class="big blue" 
+                    onclick="board.reset_game(document.querySelector('#fens').value); document.querySelector('#pgn').textContent = board.pgn;"
+                >
+                    Reset
+                </button>
+                <span>&nbsp;</span>
+                <select name="fens" id="fens" class="big bordered" style="min-width: 15rem;">
+                    <option value="" selected disabled>Select a position</option>
+                    <option value="default">Default</option>
+                    <option value="empty">Empty</option>
+                    <option value="troitzky">Troitzky</option>
+                    <option value="pre_troitzky">Pre-Troitzky</option>
+                    <option value="kingGambit">King's Gambit</option>
+                    <option value="ruyLopez">Ruy Lopez</option>
+                    <option value="italian">Italian Game</option>
+                </select>
+            </div>
+            <div class="row">
+                <button class="big blue" onclick="document.querySelector('#games-dlg').showModal();">Load Game</button>
+                <button class="big blue" onclick="board.choosePromotion();">Choose Promotion</button>
+            </div>
+            <div>
+                <label class="big" for="cbo-themes">Select a theme &nbsp;</label>
+                <select class="big bordered" style="min-width: 15rem;" name="themes" id="cbo-themes">
+                </select> 
+            </div>
+        </div>
+    </div>
+
+     <script type="module" src="./chess-board.js"></script>
+     <script>
+        String.prototype.undash = function() {
+            return this.replace(/[\-_]+/g, ' ');
+        }
+        String.prototype.capitalize = function() {
+            return `${this[0].toUpperCase()}${this.slice(1).toLowerCase()}`;
+        }
+        String.prototype.title = function() {
+            return this.split(/\s+/g).map(w => w.capitalize()).join(' ');
+        }
+
+        let board, clockw, clockb;
+
+        let load_fens = () => {
+                const cbo_fens = document.querySelector('#fens');
+                cbo_fens.replaceChildren();
+                for (fen in board.constructor.assortedFens) {
+                    // const title = `${fen[0].toUpperCase()}${fen.slice(1)}`;
+                    const title = fen.undash().title();
+                    const option = document.createElement('option');
+                    option.value = board.constructor.assortedFens[fen];
+                    option.textContent = title;
+                    cbo_fens.appendChild(option);
+                }
+                cbo_fens.selectedIndex = 0;
+                board.style.display = 'flex';
+            };
+
+        let load_themes = () => {
+                const cbo_themes = document.querySelector('#cbo-themes');
+                cbo_themes.replaceChildren();
+                for (theme in board.constructor.themes) {
+                    const title = `${theme[0].toUpperCase()}${theme.slice(1)}`;
+                    const option = document.createElement('option');
+                    option.value = theme;
+                    option.textContent = title;
+                    cbo_themes.appendChild(option);
+                }
+                cbo_themes.addEventListener('change', ev => clockb.theme = clockw.theme = board.theme = ev.target.value);
+                cbo_themes.value = board.theme;
+                board.style.display = 'flex';
+                document.querySelector('#inmortals').style.display = 'none';
+                document.querySelector('#pgn').textContent = board.pgn;
+                console.log('ChessBoard connected.');
+            };
+
+        document.addEventListener("DOMContentLoaded", ev => {
+            board = document.querySelector('chess-board');
+            clockw = document.querySelector('chess-clock[player="w"]');
+            clockb = document.querySelector('chess-clock[player="b"]');
+            if (board.mode === 'PLAY') {
+                clockw.addEventListener('timeout', ev => alert(`${ev.detail.player === 'w' ? 'White' : 'Black'} forfeit on time!`));
+                clockb.addEventListener('timeout', ev => alert(`${ev.detail.player === 'w' ? 'White' : 'Black'} forfeit on time!`));
+            } else {
+                document.querySelector('chess-clock').parentElement.style.display = 'none';
+            }
+            board.addEventListener('connected', () => {load_themes(); load_fens();});
+            board.addEventListener('positionchange', ev => {
+                document.querySelector('#pgn').textContent = board.pgn;
+                document.querySelector('#pgn').scrollTop = document.querySelector('#pgn').scrollHeight;
+            });
+            board.addEventListener('resign', ev => {
+                document.querySelector('#pgn').textContent = board.pgn;
+                document.querySelector('#pgn').scrollTop = document.querySelector('#pgn').scrollHeight;
+                setTimeout(() => alert(`${ev.detail.player === 'w' ? 'White' : 'Black'} resigned!`), 10);
+            });
+            board.addEventListener('moveError', ev => {
+                console.log(`Move error: ${ev.detail.moveString}`);
+            });
+            board.addEventListener('move', ev => {
+                if (board.mode === 'PLAY' && board.length === 1) {
+                    clockb.reset();
+                    clockw.reset();
+                    clockb.player = 'b';
+                    clockw.player = 'w';
+                }
+                console.log(`Move: ${ev.detail.status}`);
+                document.querySelector('#pgn').textContent = board.pgn;
+                document.querySelector('#pgn').scrollTop = document.querySelector('#pgn').scrollHeight;
+                if (ev.detail.defined) {
+                    clockb.stop();
+                    clockw.stop();
+                    setTimeout(() => alert(ev.detail.status), 10);
+                } else if (board.mode === 'PLAY') {
+                    const player = ev.detail.player;
+                    if (player === 'w') {
+                        clockw.stop();
+                        clockb.start();
+                    } else {
+                        clockb.stop();
+                        clockw.start();
+                    }
+                }
+            });
+
+           const loadPgnList = async () => {
+                console.log("Loading PGN list...");
+                const pgnlist = document.querySelector('#pgn-list');
+                const response = await fetch('/games/');
+                const responsetext = await response.text();
+                const div = document.createElement('div');
+                div.innerHTML = responsetext;
+                const links = div.querySelectorAll('a');
+                pgnlist.replaceChildren();
+                links.forEach(link => {
+                    const option = document.createElement('option');
+                    option.value = `./games/${link.textContent}`;
+                    option.textContent = link.textContent.split('.')[0].undash().title();
+                    pgnlist.appendChild(option);
+                    if (pgnlist.children.length == 1) {
+                        pgnlist.selectedIndex = 0;
+                        const event = new Event('change', { bubbles: true });
+                        pgnlist.dispatchEvent(event);
+                    }
+                });
+            }
+            loadPgnList();
+
+            const chessWorker = new Worker('./worker.js', { type: 'module' });
+            chessWorker.onmessage = e => {
+                if (e.data.type === 'GAME_HEADER') {
+                    // console.log(`Received game header: ${e.data.label}, id: ${e.data.id}`);
+                    const select = document.getElementById('game-list');
+                    const option = document.createElement('option');
+                    option.text = e.data.label;
+                    option.value = e.data.id; // Guardamos el puntero como referencia
+                    select.add(option);
+                    if (select.options.length === 1) {
+                        select.selectedIndex = 0;
+                    }
+                } else if (e.data.type === 'FULL_GAME_BINARY') {
+                    console.log(`Received binary data for game ID: ${e.data.id}, size: ${e.data.buffer.byteLength} bytes`);
+                    board.fromBinary(e.data.buffer)
+                    document.querySelector('#pgn').textContent = board.pgn;
+                    document.querySelector('#pgn').scrollTop = document.querySelector('#pgn').scrollHeight;
+                    board.goFirst();
+                } else {
+                    alert(`Received an unrecognized data type: ${e.data.type}`);
+                }
+            };
+
+            document.querySelector('#pgn-list').addEventListener('change', ev => {
+                const gamesfile = ev.target.value;
+                // console.log(`Trying to retrieve games from ${gamesfile}`);
+                if (gamesfile) {
+                    document.querySelector('#game-list').replaceChildren();
+                    chessWorker.postMessage({type: 'LOAD_FILE',  url: gamesfile, filename: 'games.pgn' });
+                }
+                return true;
+            });
+            document.querySelector('#games-dlg').addEventListener('close', ev => {
+                const result = document.querySelector('#games-dlg').returnValue;
+                if (result === "ok") {
+                   const gameId = document.querySelector('#game-list').value;
+                   chessWorker.postMessage({ type: 'GET_BINARY_GAME', id: parseInt(gameId) }); 
+                }
+            });
+        });
+     </script>
+</body>
+</html>

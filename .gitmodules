@@ -1,0 +1,3 @@
+[submodule "csharp/dotnet-repl"]
+	path = csharp/dotnet-repl
+	url = https://github.com/maxbennedich/dotnet-repl

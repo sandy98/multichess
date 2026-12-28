@@ -1,0 +1,733 @@
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "Lujambio, Arturo"]
+[Black "Feliziani, Osvaldo"]
+[Result "1/2-1/2"]
+[ECO "D69"]
+[PlyCount "68"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 Nbd7 7. Rc1 c6 8. Bd3
+dxc4 9. Bxc4 Nd5 10. Bxe7 Qxe7 11. O-O Nxc3 12. Rxc3 e5 13. Nxe5 Nxe5 14. dxe5
+Qxe5 15. f4 Qe7 16. f5 Qe5 17. Qd4 Qxd4 18. exd4 Bd7 19. d5 Rfe8 20. dxc6 Bxc6
+21. Kf2 Kf8 22. g4 Rad8 23. Rd3 Rxd3 24. Bxd3 f6 25. Rc1 Re5 26. Rc3 Ke7 27.
+Ra3 a5 28. Rc3 Kd6 29. Be2 h6 30. Bf3 Rc5 31. Rd3+ Kc7 32. Bd1 Rd5 33. Ke3
+Rxd3+ 34. Kxd3 Kd6 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "Ferraro, Hugo"]
+[Black "Magnani, Horacio"]
+[Result "1-0"]
+[ECO "D79"]
+[PlyCount "125"]
+[EventDate "2008.05.10"]
+
+1. d4 Nf6 2. Nf3 g6 3. g3 c5 4. c3 cxd4 5. cxd4 Bg7 6. Nc3 O-O 7. Bg2 d5 8. O-O
+Nc6 9. Bf4 a6 10. Rc1 Nh5 11. Bg5 h6 12. Bd2 Bg4 13. e3 Nf6 14. Qb3 Rb8 15. Ne5
+Be6 16. f4 Na5 17. Qa4 b5 18. Qd1 Rc8 19. b3 Nb7 20. g4 Rc7 21. f5 Bc8 22. fxg6
+fxg6 23. g5 hxg5 24. Nxg6 Bg4 25. Qe1 Rf7 26. Ne5 Bh5 27. Qg3 b4 28. Nxf7 Bxf7
+29. Ne2 Rxc1 30. Rxc1 Nd6 31. Bxb4 Nde4 32. Qc7 Qxc7 33. Rxc7 e6 34. Ng3 Nxg3
+35. hxg3 Ng4 36. Bd2 e5 37. Bh3 Nf6 38. dxe5 Ne4 39. e6 Bg6 40. Rc8+ Kh7 41.
+Be1 Bf6 42. e7 Nd6 43. Rc7 Ne8 44. Ra7 Bd3 45. Bd7 Bb5 46. Bxe8 Bxe8 47. Rxa6
+Kg7 48. Bb4 d4 49. exd4 Bxd4+ 50. Kh2 Kf7 51. Rd6 Be5 52. Rd5 Ke6 53. Rd8 Kf7
+54. a4 Bc7 55. Rc8 Bb6 56. a5 Be3 57. a6 Bd7 58. a7 Bxa7 59. Rc7 Be8 60. Rxa7
+Bc6 61. Rc7 Be8 62. Rc8 Bd7 63. Rf8+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "Quercia, Abel"]
+[Black "Fontanarrosa, Lucio"]
+[Result "1-0"]
+[ECO "B07"]
+[PlyCount "75"]
+[EventDate "2008.05.10"]
+
+1. e4 d6 2. d4 g6 3. Nc3 Bg7 4. Be3 Nf6 5. Qd2 Ng4 6. Bg5 h6 7. Bh4 O-O 8. f3
+Nf6 9. O-O-O Nc6 10. Bf2 a6 11. g4 Bd7 12. Nge2 g5 13. h4 Nh7 14. hxg5 Nxg5 15.
+Bg2 Na5 16. b3 Qe8 17. Nd5 b6 18. Nxc7 Qc8 19. Nxa8 Qxa8 20. Be3 f6 21. d5 Qb7
+22. Nd4 Rc8 23. Nf5 Bxf5 24. gxf5 Qc7 25. Kb2 b5 26. Rc1 Nb7 27. c4 bxc4 28.
+Rxc4 Qb8 29. Rxc8+ Qxc8 30. Qc3 Nc5 31. Rc1 Nf7 32. Bxc5 dxc5 33. Qxc5 Qe8 34.
+Qc8 Kf8 35. Qxe8+ Kxe8 36. Rc8+ Kd7 37. Rg8 Ne5 38. Kc3 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "González, Víctor"]
+[Black "Savoretti, Ernesto"]
+[Result "1-0"]
+[ECO "B52"]
+[PlyCount "65"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. Nf3 d6 3. Bb5+ Bd7 4. Bxd7+ Qxd7 5. O-O Nf6 6. Re1 g6 7. c3 Bg7 8.
+d4 cxd4 9. cxd4 O-O 10. Nc3 Nc6 11. d5 Na5 12. h3 a6 13. e5 dxe5 14. Nxe5 Qc7
+15. Bf4 Qb6 16. b3 Rac8 17. Rc1 Rfd8 18. Qf3 Qb4 19. Nd3 Qa3 20. Rc2 Nxd5 21.
+Nb1 Rxc2 22. Nxa3 Rc3 23. Be5 Bxe5 24. Rxe5 e6 25. Nb1 Rc7 26. Kh2 Nc6 27. Re4
+Nde7 28. Ne5 Nf5 29. Nxc6 Rxc6 30. Na3 Nd4 31. Qf6 Rcd6 32. Nc4 R6d7 33. Ne5
+1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "Scaglione, Raúl"]
+[Black "Grande, Miguel"]
+[Result "0-1"]
+[ECO "D04"]
+[PlyCount "78"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. e3 Bg4 4. Nbd2 e6 5. Bd3 Nbd7 6. O-O c5 7. c3 Qc7 8. Re1
+Bd6 9. Qb3 c4 10. Qc2 cxd3 11. Qxd3 O-O 12. g3 a6 13. a3 b5 14. b4 Rac8 15. Bb2
+Nb6 16. e4 dxe4 17. Nxe4 Nxe4 18. Qxe4 Bf5 19. Qe2 Nc4 20. Rac1 Qc6 21. Kg2 Bg4
+22. h3 Bxf3+ 23. Qxf3 Qxf3+ 24. Kxf3 Nxb2 25. Re4 Rc4 26. Rc2 Na4 27. d5 exd5
+28. Rxc4 dxc4 29. Ke4 Re8+ 30. Kd5 Be5 31. Kc6 Nxc3 32. Rd2 g5 33. Rd7 Re6+ 34.
+Kb7 Ne4 35. Rd1 Nxf2 36. Rf1 Bxg3 37. Rg1 Bf4 38. Kc8 c3 39. Kd8 c2 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.10"]
+[Round "1"]
+[White "Grillo, Néstor"]
+[Black "Soria, Héctor"]
+[Result "1/2-1/2"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+ 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Grande, Miguel"]
+[Black "Ferraro, Hugo"]
+[Result "1-0"]
+[ECO "D02"]
+[PlyCount "75"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. g3 g6 4. c4 c6 5. Qc2 Bg7 6. Bg2 Bf5 7. Qb3 Qc8 8. Nc3
+dxc4 9. Qxc4 O-O 10. O-O Bh3 11. Rd1 Bxg2 12. Kxg2 Nbd7 13. e4 h6 14. Nh4 Kh7
+15. f4 b5 16. Qd3 e6 17. f5 exf5 18. exf5 g5 19. Nf3 Qb7 20. g4 Rfe8 21. h4
+gxh4 22. g5 hxg5 23. Nxg5+ Kg8 24. Kh3 Rad8 25. Qf3 Nf8 26. Bf4 b4 27. Nce4
+Nxe4 28. Nxe4 Qb5 29. Be5 Bxe5 30. dxe5 Rxd1 31. Nf6+ Kh8 32. Qh5+ Kg7 33.
+Nxe8+ Kg8 34. Qg5+ Ng6 35. Rxd1 Qxe5 36. Nf6+ Kg7 37. Nh5+ Kh7 38. fxg6+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Quercia, Abel"]
+[Black "González, Víctor"]
+[Result "0-1"]
+[ECO "B00"]
+[PlyCount "106"]
+[EventDate "2008.05.10"]
+
+1. e4 d5 2. exd5 Qxd5 3. d4 Nc6 4. Nf3 Bg4 5. Nc3 Qh5 6. Be2 e6 7. Ng5 Bxe2 8.
+Nxe2 h6 9. Nf3 O-O-O 10. c3 Bd6 11. Qa4 Qg4 12. Ng3 Nf6 13. Qc2 e5 14. Qf5+
+Qxf5 15. Nxf5 exd4 16. N3xd4 Nxd4 17. Nxd4 Rhe8+ 18. Kf1 c5 19. Nf5 Bf8 20. Be3
+b6 21. Ke2 g6 22. Ng3 Ng4 23. h3 Nxe3 24. fxe3 Bd6 25. Nf1 f5 26. Kf3 Bf8 27.
+Re1 Rd3 28. Ke2 c4 29. Rd1 Rxd1 30. Kxd1 b5 31. Kd2 Bd6 32. Ke2 Bc5 33. Kf3 a5
+34. g4 Rf8 35. gxf5 Rxf5+ 36. Ke2 Rg5 37. Rh2 Kd7 38. Nd2 Re5 39. e4 Rg5 40.
+Nf3 Rg3 41. Nd4 b4 42. Kd2 Bxd4 43. cxd4 Rd3+ 44. Ke2 Rxd4 45. Ke3 Rd3+ 46. Kf4
+Ke6 47. h4 a4 48. Rg2 Kf7 49. Rc2 c3 50. e5 Rd2 51. Rc1 cxb2 52. Rf1 Ke6 53.
+Ke4 a3 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Feliziani, Osvaldo"]
+[Black "Grillo, Néstor"]
+[Result "1/2-1/2"]
+[ECO "A53"]
+[PlyCount "95"]
+[EventDate "2008.05.10"]
+
+1. d4 Nf6 2. c4 d6 3. Nc3 e5 4. dxe5 dxe5 5. Qxd8+ Kxd8 6. Bg5 c6 7. O-O-O+ Kc7
+8. e3 Bb4 9. Bxf6 gxf6 10. Nge2 Be6 11. a3 Be7 12. Ng3 Nd7 13. Bd3 Nc5 14. Be2
+a5 15. Nge4 f5 16. Nxc5 Bxc5 17. Na4 Be7 18. Rd2 b6 19. Rhd1 h5 20. g3 h4 21.
+Nc3 hxg3 22. hxg3 Rh2 23. Bf1 Rd8 24. Kc2 Rxd2+ 25. Rxd2 Bg5 26. f4 Rxd2+ 27.
+Kxd2 Bf6 28. b4 axb4 29. axb4 e4 30. b5 Kd6 31. Na4 cxb5 32. cxb5 Kc7 33. Nc3
+Be7 34. Be2 Bb4 35. Kc2 Kd6 36. Na4 Bc5 37. Nxc5 Kxc5 38. Kc3 Bd7 39. Bc4 f6
+40. Bf7 Kxb5 41. Kd4 Kb4 42. Kd5 Kc3 43. Kd6 Ba4 44. Ke7 Kd3 45. Kxf6 Kxe3 46.
+Kxf5 Bd7+ 47. Ke5 Kf3 48. Bd5 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Soria, Héctor"]
+[Black "Lujambio, Arturo"]
+[Result "0-1"]
+[ECO "A03"]
+[PlyCount "56"]
+[EventDate "2008.05.10"]
+
+1. f4 d5 2. b3 Nf6 3. Nf3 g6 4. Bb2 Bg7 5. e3 O-O 6. Be2 c5 7. O-O Nc6 8. Ne5
+Nxe5 9. fxe5 Ne8 10. d4 Qc7 11. Na3 a6 12. c4 dxc4 13. bxc4 f6 14. exf6 Bxf6
+15. Qd2 Bf5 16. Bf3 Nd6 17. Rac1 Rad8 18. Rfd1 Ne4 19. Bxe4 Bxe4 20. d5 Be5 21.
+Bxe5 Qxe5 22. Qc3 Qg5 23. Rc2 Rf3 24. Re1 Rdf8 25. Rb2 Qf5 26. h4 Rf2 27. Ree2
+Rf1+ 28. Kh2 Qg4 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Savoretti, Ernesto"]
+[Black "Fontanarrosa, Lucio"]
+[Result "1-0"]
+[ECO "D25"]
+[PlyCount "47"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. c4 dxc4 3. Nf3 Nf6 4. e3 Be6 5. Nc3 c6 6. a4 Qa5 7. Bd2 Qb6 8. Qc2
+Nd5 9. Na2 Nf6 10. Bxc4 Bxc4 11. Qxc4 Qxb2 12. O-O Qb6 13. Rab1 Qc7 14. Bb4
+Nbd7 15. Rfc1 Nb6 16. Qb3 Ne4 17. Ne5 Nd5 18. Qxd5 Ng5 19. Nxc6 e6 20. Qxg5 f6
+21. Qh5+ g6 22. Qf3 bxc6 23. Rxc6 Qb7 24. Rxe6+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.13"]
+[Round "2"]
+[White "Magnani, Horacio"]
+[Black "Scaglione, Raúl"]
+[Result "1-0"]
+[ECO "B50"]
+[PlyCount "77"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. Nf3 d6 3. Nc3 Nf6 4. Bc4 e6 5. O-O Be7 6. d4 cxd4 7. Nxd4 Nc6 8.
+Nf3 O-O 9. Qe2 a6 10. a4 Bd7 11. Be3 Na5 12. Bd3 Nc6 13. Rfd1 Qc7 14. h3 Nb4
+15. a5 Nxd3 16. cxd3 Bc6 17. Rdc1 Qd7 18. Nd4 Rfc8 19. g4 Kh8 20. g5 Ne8 21.
+Qh5 g6 22. Qf3 Bf8 23. h4 Bg7 24. Nce2 d5 25. Nxc6 bxc6 26. d4 Nd6 27. e5 Nc4
+28. Rc2 Kg8 29. Bc1 Rab8 30. b3 Rxb3 31. Qxb3 Rc7 32. Rb1 Nxa5 33. Qb6 Rb7 34.
+Qxa5 Rxb1 35. Qxa6 Rb8 36. Qxc6 Rd8 37. Qxd7 Rxd7 38. Rc8+ Bf8 39. Ba3 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "González, Víctor"]
+[Black "Grande, Miguel"]
+[Result "1-0"]
+[ECO "C44"]
+[PlyCount "63"]
+[EventDate "2008.05.10"]
+
+1. e4 e5 2. Nf3 Nc6 3. c3 Nf6 4. d4 exd4 5. e5 Ne4 6. cxd4 Bb4+ 7. Nbd2 d5 8.
+Bb5 O-O 9. Bxc6 bxc6 10. O-O Bg4 11. h3 Nxd2 12. Bxd2 Bxf3 13. gxf3 Bxd2 14.
+Qxd2 Qh4 15. Kh2 f6 16. e6 Rae8 17. Rfe1 Re7 18. Rac1 f5 19. f4 Rf6 20. Rxc6
+Rg6 21. Re5 Rh6 22. Qe3 Qg4 23. Rxd5 Re8 24. Rd7 g5 25. fxg5 Rh5 26. Qg3 Qe4
+27. d5 Qd4 28. Rcxc7 f4 29. Qf3 Rxg5 30. d6 Qe5 31. e7 Qe1 32. Qb3+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "Lujambio, Arturo"]
+[Black "Magnani, Horacio"]
+[Result "1-0"]
+[ECO "E90"]
+[PlyCount "93"]
+[EventDate "2008.05.10"]
+
+1. d4 Nf6 2. Nf3 g6 3. c4 Bg7 4. Nc3 O-O 5. e4 d6 6. Bg5 c6 7. Qd2 Re8 8. Be2
+Bg4 9. h3 Bxf3 10. Bxf3 Nbd7 11. O-O Qb6 12. Be3 Qc7 13. Rac1 e5 14. d5 Rad8
+15. b4 Nb6 16. Be2 Qd7 17. Rfd1 Nc8 18. a4 cxd5 19. cxd5 Qe7 20. Rc2 Nd7 21.
+Rdc1 f5 22. f3 a6 23. a5 f4 24. Bf2 Bf6 25. Qe1 Kh8 26. Na4 Rg8 27. Rc7 Qe8 28.
+Rxb7 Nf8 29. Bxa6 Qxa4 30. Qc3 Qe8 31. Bb5 Nd7 32. a6 Qe7 33. a7 Nxa7 34. Rxa7
+Bh4 35. Bxh4 Qxh4 36. Rxd7 Ra8 37. Qe1 Qxe1+ 38. Rxe1 Rgb8 39. Bc6 Ra2 40. b5
+h5 41. Rxd6 Kg7 42. Re6 g5 43. Rxe5 Kf6 44. Re6+ Kf7 45. e5 Kg7 46. d6 g4 47.
+Re8 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "Ferraro, Hugo"]
+[Black "Feliziani, Osvaldo"]
+[Result "1/2-1/2"]
+[ECO "C08"]
+[PlyCount "126"]
+[EventDate "2008.05.10"]
+
+1. e4 e6 2. d4 d5 3. Nd2 c5 4. exd5 exd5 5. dxc5 Bxc5 6. Ngf3 Nf6 7. Be2 O-O 8.
+O-O Nc6 9. c3 Bg4 10. Nb3 Be7 11. Re1 h6 12. Be3 Qd7 13. Nbd4 Rfe8 14. h3 Be6
+15. Nxe6 fxe6 16. c4 Bb4 17. Rf1 Kh8 18. a3 Ba5 19. Rc1 Rad8 20. b4 d4 21. bxa5
+dxe3 22. Qxd7 exf2+ 23. Rxf2 Rxd7 24. a6 bxa6 25. c5 Nb8 26. Ne5 Rc7 27. Bd3
+Rec8 28. Rb2 Kg8 29. Rcb1 Nfd7 30. Nxd7 Nxd7 31. Bxa6 Rf8 32. Rb7 Rxb7 33. Rxb7
+Nxc5 34. Rxa7 Nxa6 35. Rxa6 Kf7 36. Kf2 Rc8 37. a4 Rc2+ 38. Kf3 Ra2 39. a5 Kf6
+40. Ra8 h5 41. a6 g5 42. a7 Ra3+ 43. Ke4 Ra4+ 44. Ke3 Ke5 45. Rg8 Ra3+ 46. Ke2
+Ra2+ 47. Kf1 Rxa7 48. Rxg5+ Kf4 49. Rxh5 Ra1+ 50. Kf2 Ra2+ 51. Kg1 e5 52. Rh4+
+Ke3 53. Rh5 e4 54. Rf5 Ra1+ 55. Kh2 Kd2 56. Rd5+ Ke2 57. g4 e3 58. g5 Kf3 59.
+Rf5+ Ke4 60. Rf6 e2 61. Re6+ Kf3 62. Rf6+ Ke3 63. Re6+ Kf3 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "Grillo, Néstor"]
+[Black "Savoretti, Ernesto"]
+[Result "0-1"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia.}  0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "Soria, Héctor"]
+[Black "Quercia, Abel"]
+[Result "0-1"]
+[ECO "D15"]
+[PlyCount "48"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. c4 c6 4. Nc3 Bf5 5. Bf4 e6 6. e3 Nbd7 7. Be2 h6 8. O-O
+Nh5 9. Ne5 Nxf4 10. exf4 Be7 11. cxd5 exd5 12. Bf3 O-O 13. g4 Bh7 14. f5 Bd6
+15. Re1 Re8 16. Qb3 Rb8 17. Nxd7 Qxd7 18. Kg2 Re7 19. Rxe7 Qxe7 20. Ne2 g6 21.
+Qc2 gxf5 22. Rg1 fxg4 23. Qd2 gxf3+ 24. Kxf3+ Kh8 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.17"]
+[Round "3"]
+[White "Fontanarrosa, Lucio"]
+[Black "Scaglione, Raúl"]
+[Result "1-0"]
+[ECO "D03"]
+[PlyCount "71"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. Bg5 e6 4. e3 Be7 5. Nc3 c6 6. Bd3 Nbd7 7. O-O O-O 8. h3
+Qc7 9. Bh4 Re8 10. Ne2 b5 11. b3 a6 12. Rc1 c5 13. c4 bxc4 14. bxc4 Bb7 15.
+cxd5 Bxd5 16. Nf4 c4 17. Nxd5 Nxd5 18. Rxc4 Qd6 19. Bxe7 Qxe7 20. h4 N7f6 21.
+e4 Nc7 22. Qc2 Rac8 23. e5 Ng4 24. Bxh7+ Kh8 25. d5 g6 26. d6 Qd7 27. dxc7 Kxh7
+28. Rxg4 Rxc7 29. Qe4 Rg8 30. h5 Qe8 31. Ng5+ Kh8 32. hxg6 fxg6 33. Rh4+ Kg7
+34. Rh7+ Kf8 35. Qf4+ Rf7 36. Rxf7+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Lujambio, Arturo"]
+[Black "González, Víctor"]
+[Result "1-0"]
+[ECO "D02"]
+[PlyCount "103"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nc6 3. g3 Bg4 4. Bg2 f6 5. h3 Bh5 6. O-O Qd7 7. Nc3 O-O-O 8.
+Bf4 g5 9. Be3 Bf7 10. a3 h5 11. Ne1 Nh6 12. Nd3 e6 13. b4 b6 14. Qd2 e5 15. Nc1
+Nf5 16. Nb3 e4 17. b5 Nce7 18. a4 Bh6 19. a5 Nxe3 20. fxe3 Qd6 21. axb6 axb6
+22. Nd1 Kb7 23. Qc3 Ra8 24. Nc5+ bxc5 25. dxc5 Qe5 26. Qxe5 fxe5 27. Rxa8 Rxa8
+28. Rxf7 Bf8 29. Nc3 c6 30. bxc6+ Kxc6 31. Nxe4 Ra1+ 32. Kf2 dxe4 33. Bxe4+
+Kxc5 34. Rxf8 h4 35. gxh4 gxh4 36. Rh8 Ra4 37. Kf3 Rc4 38. Rh7 Kd6 39. Rxh4 Nd5
+40. Rh6+ Kc5 41. Bxd5 Kxd5 42. e4+ Kd4 43. Rd6+ Kc3 44. Rd5 Kxc2 45. Rxe5 Rc3+
+46. e3 Kd2 47. Rd5+ Ke1 48. h4 Rc2 49. e5 Rh2 50. Rd4 Rf2+ 51. Ke4 Ke2 52. Ra4
+1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Grande, Miguel"]
+[Black "Quercia, Abel"]
+[Result "1/2-1/2"]
+[ECO "D11"]
+[PlyCount "130"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. g3 c6 4. Bg2 h6 5. O-O Bf5 6. c4 e6 7. Qb3 Qb6 8. c5 Qa6
+9. Nc3 Ne4 10. Re1 Nd7 11. Nd2 Nxc3 12. Qxc3 Be7 13. b4 O-O 14. a4 b6 15. e4
+dxe4 16. Nxe4 bxc5 17. bxc5 Rfd8 18. Bf4 Bxe4 19. Bxe4 Nf6 20. Bd3 Qc8 21. Bc4
+Nd5 22. Bxd5 Rxd5 23. Rab1 Qd7 24. Rb4 Rd8 25. Qb3 Rxd4 26. Rb7 Qe8 27. Be3 Rd3
+28. Qb4 Bf6 29. Qg4 a5 30. Reb1 R3d5 31. h4 h5 32. Qf4 Be5 33. Qc4 Bd4 34. Qa6
+Bxe3 35. fxe3 Rxc5 36. Qa7 Rf5 37. Re7 Qf8 38. Rbb7 Re8 39. Rxe8 Qxe8 40. Rb8
+Qxb8 41. Qxb8+ Kh7 42. Qc7 Kh6 43. Qxc6 g5 44. hxg5+ Rxg5 45. Kh2 Kg7 46. Kh3
+Kh6 47. Qe8 Kg7 48. Qe7 Kg6 49. Qf8 Kf6 50. Qh8+ Ke7 51. Qh6 Rf5 52. e4 Re5 53.
+Qf4 Rc5 54. Qe3 Kd6 55. Kh4 f5 56. Qd4+ Kc6 57. exf5 Rxf5 58. Qc4+ Kd6 59. Qa6+
+Ke7 60. Qb7+ Kf6 61. Qc7 Rd5 62. Qc3+ Ke7 63. Qe3 Rf5 64. Qa7+ Kf6 65. Qc7 Rd5
+{Luego de varias jugadas se incurre en repetición de la posición.} 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Feliziani, Osvaldo"]
+[Black "Savoretti, Ernesto"]
+[Result "1/2-1/2"]
+[ECO "B52"]
+[PlyCount "88"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. Nf3 d6 3. Bb5+ Bd7 4. Bxd7+ Qxd7 5. O-O Nf6 6. Re1 g6 7. Nc3 Bg7 8.
+e5 dxe5 9. Nxe5 Qd8 10. Qf3 Qc8 11. d3 O-O 12. Bg5 Nbd7 13. Nxd7 Qxd7 14. Qe3
+Qf5 15. Qe5 Qxf2+ 16. Kxf2 Ng4+ 17. Kg3 Nxe5 18. Bxe7 Rfc8 19. Bd6 Nd7 20. Re7
+Rd8 21. Bc7 Rdc8 22. Bf4 Nf6 23. Kf3 b5 24. Nxb5 Nd5 25. Rxa7 Rxa7 26. Nxa7 Ra8
+27. Nc6 Bxb2 28. Re1 Nxf4 29. Kxf4 Rxa2 30. Re2 Kg7 31. Ne5 Ra4+ 32. Kf3 Ra1
+33. h3 Rf1+ 34. Ke4 Bd4 35. Nf3 Bc3 36. Kd5 Bb4 37. Kc4 Ba3 38. Nd2 Rf4+ 39.
+Kb3 Bc1 40. Ne4 Rf5 41. Kc4 Re5 42. Nc3 Rf5 43. Ne4 Re5 44. Nc3 Rf5 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Fontanarrosa, Lucio"]
+[Black "Ferraro, Hugo"]
+[Result "0-1"]
+[ECO "D02"]
+[PlyCount "52"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Bf5 3. Bf4 Nf6 4. e3 e6 5. Nh4 Bg4 6. f3 Bh5 7. Bd3 Bd6 8. Bxd6
+cxd6 9. O-O g5 10. g4 gxh4 11. gxh5 Nc6 12. Kh1 Nxh5 13. c4 dxc4 14. Bxc4 Rg8
+15. f4 Nf6 16. Nc3 d5 17. Bd3 h3 18. Qf3 Rg2 19. Rab1 Ng4 20. Qxh3 Rxh2+ 21.
+Qxh2 Nxh2 22. Kxh2 Qh4+ 23. Kg2 O-O-O 24. Rh1 Rg8+ 25. Kf3 Qg3+ 26. Ke2 Qg2+
+0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Magnani, Horacio"]
+[Black "Grillo, Néstor"]
+[Result "0-1"]
+[ECO "B92"]
+[PlyCount "78"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nf3 Be7 8. O-O
+b5 9. a3 Bb7 10. Qd3 Nbd7 11. Be3 Rc8 12. Nd2 O-O 13. Rac1 Nc5 14. Bxc5 dxc5
+15. Rfd1 Qc7 16. Bf3 c4 17. Qe2 Rcd8 18. Nf1 Rd4 19. Ne3 Rfd8 20. Nf5 Rxd1+ 21.
+Rxd1 Bf8 22. g4 g6 23. Ng3 Ne8 24. h4 Ng7 25. h5 Ne6 26. Rxd8 Qxd8 27. Nd5 Bh6
+28. c3 Bf4 29. Qd1 Qh4 30. Kg2 Bxd5 31. exd5 Ng5 32. Qh1 Bxg3 33. Qxh4 Bxh4 34.
+Be2 Ne4 35. f4 exf4 36. Kf3 Nd6 37. Kxf4 f6 38. Ke3 Kf7 39. Kd4 Bf2# 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.20"]
+[Round "4"]
+[White "Scaglione, Raúl"]
+[Black "Soria, Héctor"]
+[Result "1-0"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia.}  1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "Quercia, Abel"]
+[Black "Lujambio, Arturo"]
+[Result "1-0"]
+[ECO "B22"]
+[PlyCount "100"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. d4 cxd4 5. cxd4 Nc6 6. Nf3 e6 7. Nc3 Qd8 8.
+Be2 Nf6 9. O-O Be7 10. Bf4 O-O 11. h3 a6 12. Rc1 Nb4 13. Bg3 Nbd5 14. Ne5 Bd7
+15. Bd3 Rc8 16. Qb3 b5 17. Nxd7 Qxd7 18. a4 Nxc3 19. bxc3 bxa4 20. Qb6 Rc6 21.
+Qa5 a3 22. Be5 Rfc8 23. c4 Ne8 24. Rfd1 f6 25. Bf4 Bd6 26. Be3 Qc7 27. Qa4 Bf4
+28. Qxa3 Bxe3 29. fxe3 Nd6 30. c5 Nb5 31. Qa2 Qg3 32. Re1 Nxd4 33. Bxh7+ Kxh7
+34. exd4 Rd8 35. Qc2+ Qg6 36. Qa4 Rc7 37. Rxe6 Rd5 38. Qc4 Rcd7 39. Rd1 Qf5 40.
+Ree1 Qf4 41. Qd3+ g6 42. c6 Rc7 43. Rc1 Rxd4 44. Qxa6 Rd2 45. Qf1 Qd4+ 46. Kh1
+Qd6 47. Qf3 Rd3 48. Qe2 Rd5 49. Qe4 Re5 50. Qh4+ Kg7 {
+Varias jugadas después, las blancas ganan por tiempo.} 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "González, Víctor"]
+[Black "Ferraro, Hugo"]
+[Result "1/2-1/2"]
+[ECO "B17"]
+[PlyCount "84"]
+[EventDate "2008.05.10"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nd7 5. Qe2 Ndf6 6. Nf3 Bg4 7. c3 Qd5 8.
+Ned2 e6 9. h3 Bh5 10. Qe5 Bd6 11. Qxd5 exd5 12. Bd3 Ne7 13. O-O O-O-O 14. Ne5
+Nd7 15. f4 f6 16. g4 Be8 17. Nxd7 Bxd7 18. Kg2 f5 19. gxf5 Bxf5 20. Bxf5+ Nxf5
+21. Nf3 Rhf8 22. Bd2 h6 23. Rae1 Be7 24. Re6 Bf6 25. Rf2 Nd6 26. Ree2 Ne4 27.
+Rf1 Rd6 28. Be1 Bd8 29. Ne5 Rdf6 30. Bd2 g5 31. Ng4 Nxd2 32. Rxd2 Rxf4 33. Rxf4
+gxf4 34. Kf3 h5 35. Ne5 Bc7 36. Re2 Rf5 37. Ng6 Rg5 38. Rg2 Rg3+ 39. Rxg3 fxg3
+40. Ne7+ Kd7 41. Nf5 g2 42. Kxg2 Bf4 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "Savoretti, Ernesto"]
+[Black "Grande, Miguel"]
+[Result "1-0"]
+[ECO "D43"]
+[PlyCount "65"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 h6 6. Bh4 dxc4 7. e4 g5 8. Bg3 b5
+9. Be5 Nbd7 10. Be2 Nxe5 11. Nxe5 Bb7 12. Bh5 Nxh5 13. Qxh5 Qf6 14. h4 Rg8 15.
+O-O-O gxh4 16. Rh3 Qg5+ 17. Qxg5 hxg5 18. d5 exd5 19. exd5 cxd5 20. Nxb5 O-O-O
+21. Nxf7 Rd7 22. Nxa7+ Kc7 23. Ne5 Re7 24. Ng4 Kb6 25. Nf6 Rg6 26. Nc8+ Bxc8
+27. Nxd5+ Kc5 28. b4+ Kc6 29. Rf3 Re8 30. Rxf8 Be6 31. b5+ Kc5 32. Rxe8 Bxd5
+33. Rc8+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "Scaglione, Raúl"]
+[Black "Feliziani, Osvaldo"]
+[Result "0-1"]
+[ECO "E12"]
+[PlyCount "102"]
+[EventDate "2008.05.10"]
+
+1. d4 Nf6 2. c4 e6 3. Bg5 b6 4. Nf3 Bb7 5. e3 Bb4+ 6. Nbd2 O-O 7. Be2 d6 8. O-O
+Bxd2 9. Qxd2 Nbd7 10. Qc2 h6 11. Bh4 c5 12. Rad1 Qc7 13. a3 Rac8 14. Bg3 Ne4
+15. b4 Nxg3 16. fxg3 Nf6 17. bxc5 bxc5 18. Bd3 d5 19. cxd5 Nxd5 20. Rde1 cxd4
+21. Nxd4 Qxc2 22. Bxc2 e5 23. Bf5 exd4 24. Bxc8 Rxc8 25. exd4 Rc2 26. Rf2 Rc3
+27. Ra2 Ne3 28. Ree2 Rc1+ 29. Re1 Rxe1+ 30. Kf2 Nxg2 31. Rb2 Re7 32. Rd2 Ne3
+33. a4 Nd5 34. a5 Nf6 35. Rb2 Ng4+ 36. Kf1 Ba6+ 37. Kg2 Re2+ 38. Rxe2 Bxe2 39.
+h3 Nf6 40. Kf2 Bc4 41. Ke3 Kf8 42. Kf4 Ke7 43. Ke5 Nd7+ 44. Kf4 g5+ 45. Kf5
+Be6+ 46. Ke4 Bxh3 47. d5 Kd6 48. Kd4 Nf6 49. Kc4 Bf1+ 50. Kb4 Kxd5 51. Ka4 Kc5
+0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "Grillo, Néstor"]
+[Black "Fontanarrosa, Lucio"]
+[Result "1-0"]
+[ECO "A06"]
+[PlyCount "85"]
+[EventDate "2008.05.10"]
+
+1. Nf3 d5 2. b3 Nf6 3. Bb2 Bg4 4. e3 e6 5. h3 Bh5 6. g4 Bg6 7. d3 Bd6 8. c4
+dxc4 9. bxc4 h6 10. Nc3 Nc6 11. Be2 O-O 12. O-O Nd7 13. e4 Nde5 14. d4 Nxf3+
+15. Bxf3 Bf4 16. Ne2 Qg5 17. Nxf4 Qxf4 18. Bc1 Qd6 19. Be3 Rad8 20. c5 Qe7 21.
+d5 exd5 22. exd5 Ne5 23. Bg2 Nd3 24. Qa4 Nxc5 25. Qxa7 b6 26. Bxc5 bxc5 27.
+Rfc1 Be4 28. Qxc5 Qxc5 29. Rxc5 Bxg2 30. Kxg2 Rd6 31. a4 Rfd8 32. a5 Rxd5 33.
+Rxd5 Rxd5 34. a6 Rd8 35. a7 Ra8 36. Kf3 Kf8 37. Ke4 Ke7 38. Kd5 Kd7 39. Kc5 g6
+40. Kb5 f5 41. gxf5 gxf5 42. Ka6 Kc8 43. Re1 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.24"]
+[Round "5"]
+[White "Magnani, Horacio"]
+[Black "Soria, Héctor"]
+[Result "*"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia de ambos.}  *
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Savoretti, Ernesto"]
+[Black "Lujambio, Arturo"]
+[Result "1-0"]
+[ECO "A55"]
+[PlyCount "95"]
+[EventDate "2008.05.10"]
+
+1. d4 Nf6 2. c4 d6 3. Nc3 Nbd7 4. e4 e5 5. Nf3 c6 6. Be2 Be7 7. O-O O-O 8. Re1
+a5 9. b3 Re8 10. Bf1 Qc7 11. Bb2 Bf8 12. Kh1 b6 13. d5 Bb7 14. Rc1 g6 15. dxc6
+Bxc6 16. Nd5 Qb7 17. a4 Rac8 18. Nd2 Bh6 19. f3 Bxd5 20. cxd5 Nc5 21. Nc4 Red8
+22. Rc3 Rb8 23. Na3 Qe7 24. Nb5 Ne8 25. Ba3 Nc7 26. Bxc5 bxc5 27. Rc2 Na6 28.
+Bc4 Nb4 29. Rce2 Qh4 30. g3 Qh3 31. Rf2 Bg5 32. f4 exf4 33. gxf4 Bh4 34. Rf3
+Qxf3+ 35. Qxf3 Bxe1 36. e5 Bh4 37. Nxd6 Rxd6 38. exd6 Bf6 39. f5 Kg7 40. fxg6
+hxg6 41. d7 Nc2 42. Qe4 Nd4 43. Qe8 Rd8 44. d6 Ne6 45. Bxe6 fxe6 46. Qxe6 Bg5
+47. Qe7+ Kh6 48. h4 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Feliziani, Osvaldo"]
+[Black "González, Víctor"]
+[Result "0-1"]
+[ECO "B01"]
+[PlyCount "42"]
+[EventDate "2008.05.10"]
+
+1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 e5 5. dxe5 Bb4 6. Bd2 Nc6 7. Nf3 Bg4 8.
+Bb5 Rd8 9. Bxc6+ bxc6 10. Qe2 Ne7 11. O-O-O O-O 12. Qe4 Bf5 13. Qe3 h6 14. Nd4
+Bxc3 15. Bxc3 Qxa2 16. Nb3 Rb8 17. Nd4 Rfd8 18. Nb3 Nd5 19. Rxd5 Rxd5 20. Rd1
+Bxc2 21. Rxd5 Qb1+ 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Grillo, Néstor"]
+[Black "Quercia, Abel"]
+[Result "1/2-1/2"]
+[ECO "C44"]
+[PlyCount "117"]
+[EventDate "2008.05.10"]
+
+1. e4 e5 2. Nf3 Nf6 3. d3 Nc6 4. Be2 Be7 5. O-O O-O 6. Re1 h6 7. Bf1 d6 8. c3
+Nh7 9. d4 Ng5 10. Nbd2 Kh8 11. d5 Nb8 12. Nxg5 Bxg5 13. Nf3 Bxc1 14. Rxc1 f5
+15. c4 fxe4 16. Nd2 Bf5 17. Nxe4 Nd7 18. Ng3 a5 19. Nxf5 Rxf5 20. Bd3 Rf4 21.
+g3 Rd4 22. Re4 Rxe4 23. Bxe4 Qf6 24. Qg4 Nc5 25. Rf1 g5 26. b3 Rf8 27. Kg2 b6
+28. Bc2 Qf7 29. h4 gxh4 30. Qxh4 Qf3+ 31. Kg1 Kg7 32. Bd1 Qf5 33. Qg4+ Kf6 34.
+Kg2 Qxg4 35. Bxg4 Rg8 36. Be2 e4 37. f4 exf3+ 38. Rxf3+ Ke5 39. Rf7 Ne4 40. g4
+h5 41. Rxc7 hxg4 42. Rc6 Nc3 43. Bd3 Nxa2 44. Rxb6 Ra8 45. Kg3 a4 46. bxa4 Rxa4
+47. Kxg4 Nb4 48. Be2 Na6 49. Rc6 Nc5 50. Rc8 Kd4 51. Rd8 Ne4 52. Kf5 Ra6 53.
+Ke6 Nc5+ 54. Ke7 Ne4 55. Bf1 Ra7+ 56. Rd7 Ra6 57. Bg2 Nc5 58. Rxd6 Ra7+ 59. Kf6
+1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Ferraro, Hugo"]
+[Black "Scaglione, Raúl"]
+[Result "1-0"]
+[ECO "D60"]
+[PlyCount "51"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. Nf3 c6 6. e3 O-O 7. Bd3 Nbd7 8. O-O
+a6 9. Rc1 Qc7 10. cxd5 exd5 11. Qc2 g6 12. e4 Kh8 13. e5 Ng8 14. Nxd5 Qd8 15.
+Nxe7 Nxe7 16. Bh6 Re8 17. Ng5 Qc7 18. Nxf7+ Kg8 19. Bc4 Nf8 20. Nd6+ Ne6 21.
+Nxe8 Qd8 22. Nd6 Nf5 23. Nxf5 Kf7 24. Nd6+ Ke7 25. Bxe6 Bxe6 26. Bg5+ 1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Grande, Miguel"]
+[Black "Magnani, Horacio"]
+[Result "1-0"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia.}  1-0
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.27"]
+[Round "6"]
+[White "Fontanarrosa, Lucio"]
+[Black "Soria, Héctor"]
+[Result "*"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia de ambos.}  *
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.31"]
+[Round "7"]
+[White "Quercia, Abel"]
+[Black "Savoretti, Ernesto"]
+[Result "0-1"]
+[ECO "B22"]
+[PlyCount "170"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. cxd4 d6 6. Nf3 e6 7. Nc3 Nxc3 8.
+bxc3 Qc7 9. Bd2 Nd7 10. exd6 Bxd6 11. Bd3 b6 12. a4 Bb7 13. h3 Nf6 14. O-O O-O
+15. Re1 Rfd8 16. Ne5 Bxe5 17. Rxe5 Rd5 18. Re3 Rg5 19. Rf3 Bxf3 20. Qxf3 Rd5
+21. Bg5 Rc8 22. Bd2 Rcd8 23. Re1 e5 24. Qg3 Nh5 25. Qh4 Nf6 26. Qg3 Nh5 27. Qh4
+exd4 28. c4 Rc5 29. g4 g6 30. gxh5 Rxh5 31. Qg4 Qc6 32. Ra1 Re8 33. Bf1 Re4 34.
+Qf3 Qe6 35. Rb1 {Apremio de tiempo de las blancas.} 35... Reh4 36. Re1 Qd7 37.
+Bg2 Qxa4 38. Qf6 Rxh3 39. Bg5 Rxg5 40. Qxg5 Rh5 41. Qd8+ Kg7 42. Qxd4+ Kh6 43.
+Qe3+ Kg7 44. Bd5 Qd7 45. Qd4+ Kh6 46. Qe3+ Rg5+ 47. Bg2 {
+Apremio de tiempo de las negras.} 47... Qg4 48. Qg3 Qxg3 49. fxg3 Rxg3 50. Ra1
+Rc3 51. Bf1 f5 52. Rxa7 f4 53. Rb7 Rb3 54. c5 Rg3+ 55. Kf2 bxc5 56. Rc7 Rc3 57.
+Be2 Kg5 58. Rxh7 Kf5 59. Rf7+ Ke4 60. Bf3+ Rxf3+ 61. Ke2 Re3+ 62. Kf2 g5 63.
+Rc7 Kd4 64. Rd7+ Kc4 65. Rg7 Re5 66. Kf3 Kd4 67. Rd7+ Kc3 68. Rc7 c4 69. Rc8
+Kd3 70. Rd8+ Kc2 71. Rc8 c3 72. Rc7 Kd2 73. Rd7+ Kc1 74. Rc7 Re3+ 75. Kf2 Kd2
+76. Rc5 c2 77. Rd5+ Rd3 78. Rc5 c1=Q 79. Rxc1 Kxc1 80. Ke2 Kc2 81. Kf2 g4 82.
+Ke2 Rd2+ 83. Kf1 Kd3 84. Ke1 f3 85. Kf1 g3 {Las blancas abandonan.} 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.31"]
+[Round "7"]
+[White "González, Víctor"]
+[Black "Grillo, Néstor"]
+[Result "0-1"]
+[ECO "B28"]
+[PlyCount "126"]
+[EventDate "2008.05.10"]
+
+1. e4 c5 2. Nf3 a6 3. c4 Nc6 4. d4 cxd4 5. Nxd4 e5 6. Nf5 d5 7. cxd5 Bxf5 8.
+exf5 Nd4 9. Nc3 Nxf5 10. Bd3 Ngh6 11. g4 Nd4 12. Be3 Be7 13. Bxd4 exd4 14. Qa4+
+Qd7 15. Qxd4 Qxg4 16. Qe5 O-O 17. Be2 Qg5 18. Qxg5 Bxg5 19. Rg1 Bf4 20. h3 Rfe8
+21. Rd1 Nf5 22. Rg4 Be5 23. Kf1 Nd6 24. Rd2 f5 25. Rb4 b5 26. a4 a5 27. Rb3 b4
+28. Nb5 Rac8 29. Bd3 g6 30. Re2 Bf4 31. Nd4 Rc1+ 32. Kg2 Rxe2 33. Nxe2 Bd2 34.
+Nxc1 Bxc1 35. f3 Kf7 36. Bb5 Kf6 37. f4 Bxf4 38. Rf3 Ke5 39. Bd3 g5 40. h4 g4
+41. Rf1 Be3 42. b3 h5 43. Bc4 f4 44. Rd1 f3+ 45. Kh2 Kf4 46. Rf1 g3+ 47. Kh3 g2
+48. Kh2 gxf1=N+ 49. Bxf1 Bf2 50. Bh3 Bxh4 51. Be6 Bf2 52. Bh3 Bc5 53. Bf1 Ne4
+54. Bd3 Ke3 55. Bc4 Nd2 56. Ba6 Nxb3 57. Kg3 f2 58. Kh4 Nd2 59. Kxh5 f1=Q 60.
+Bxf1 Nxf1 61. Kg4 b3 62. Kf5 b2 63. Ke6 b1=Q {
+Las blancas se exceden en el tiempo} 0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.31"]
+[Round "7"]
+[White "Lujambio, Arturo"]
+[Black "Ferraro, Hugo"]
+[Result "0-1"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia.}  0-1
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.31"]
+[Round "7"]
+[White "Grande, Miguel"]
+[Black "Feliziani, Osvaldo"]
+[Result "1/2-1/2"]
+[ECO "D35"]
+[PlyCount "84"]
+[EventDate "2008.05.10"]
+
+1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Nbd7 5. cxd5 exd5 6. Bf4 c6 7. e3 Be7 8.
+Bd3 Nf8 9. h3 Ng6 10. Bh2 Bd6 11. Ne5 O-O 12. f4 c5 13. O-O cxd4 14. exd4 Qb6
+15. Bxg6 hxg6 16. Rf2 Be6 17. a3 Rfc8 18. Rc1 Ne4 19. Nxe4 dxe4 20. Rxc8+ Rxc8
+21. Rd2 Qb3 22. Qxb3 Bxb3 23. Kf2 Bxe5 24. fxe5 Rc2 25. Rxc2 Bxc2 26. d5 Kf8
+27. Ke3 Ke7 28. Bg3 Kd7 29. Bh4 Bb1 30. Bg5 Bd3 31. g4 Bc2 32. h4 Bb1 33. h5
+gxh5 34. gxh5 Bc2 35. Bf6 Bd1 36. Bxg7 Bxh5 37. Kxe4 Bd1 38. Bf6 Bb3 39. Kd4
+Ba2 40. a4 Bb3 41. a5 a6 42. Kc5 Ba2 1/2-1/2
+
+[Event "Senior 2008"]
+[Site "Rosario"]
+[Date "2008.05.31"]
+[Round "7"]
+[White "Magnani, Horacio"]
+[Black "Fontanarrosa, Lucio"]
+[Result "*"]
+[ECO "A00"]
+[PlyCount "0"]
+[EventDate "2008.05.10"]
+
+{Ausencia de ambos.}  *
+
