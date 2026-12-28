@@ -5,7 +5,7 @@ CC       = gcc
 CCXX     = g++
 CFLAGS   = -O3 -Wall -fPIC
 CXXFLAGS = -O3 -Wall -std=gnu++23
-INCLUDES = -I/usr/include/c++/11
+INCLUDES =
 RLFLAGS  = -lreadline -lhistory -D_DEFAULT_SOURCE -D_XOPEN_SOURCE=600 -lncurses -ltinfo
 
 # Directorios
@@ -44,7 +44,7 @@ $(LIBDIR)/libchess.so: $(OBJS)
 
 game: $(BINDIR)/game
 $(BINDIR)/game: src/partita.hpp src/main.cpp src/partita.cpp $(OBJS)
-	$(CCXX) $^ $(CXXFLAGS) $(INCLUDES) $(RLFLAGS) -o $@
+	$(CCXX) src/main.cpp src/partita.cpp $(OBJS) $(CXXFLAGS) $(INCLUDES) $(RLFLAGS) -o $@
 
 game_static: $(BINDIR)/game_static
 $(BINDIR)/game_static: src/partita.hpp src/main.cpp src/partita.cpp $(LIBDIR)/libchess.a

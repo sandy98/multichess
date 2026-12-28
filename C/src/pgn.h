@@ -1,5 +1,9 @@
 #ifndef __PGN_H__
-#define __PGN_H__   
+#define __PGN_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 #include "common.h"
 #include "position.h"
@@ -21,5 +25,9 @@ ChessGame* from_pgn_file(const char* filename);
 char* game_label_from_pgn(const char* pgn);
 
 ChessGame* load_moves(const char* pgn_moves);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

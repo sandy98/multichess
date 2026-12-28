@@ -1,5 +1,9 @@
 #ifndef __ECO_H__
 #define __ECO_H__
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 #include "common.h"
 #include "game.h"
 #include "pgn.h"
@@ -23,6 +27,10 @@ int eco2ecoe(const char* inputfile, const char* outputfile);
 
 bool test_move_counts(int);
 const char* classify_game(ChessGame* game);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 
