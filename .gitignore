@@ -13,5 +13,8 @@ games/data/
 *.pyc
 chessclub/logs/
 chessclub/sessions/
+csharp_client/bin/
+csharp_client/obj/
+
 
 

@@ -1,0 +1,2 @@
+Implement ruby CLI for libchess.so
+

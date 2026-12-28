@@ -2,7 +2,7 @@
 
 **An ultrafast C chess rules engine with multilanguage clients — built to power an online chess club.**
 
-At its core, `multichess` implements chess rules, bitboard move generation, game state tracking, PGN parsing/serialization, and ECO opening classification in pure C, compiled both as a native library (`libchess.so` / `libchess.a`) and to WebAssembly (`chess.wasm`). Multiple language clients wrap this single core, with the **JavaScript / WebAssembly** client serving as the primary foundation for the `chessclub` web application.
+At its core, `multichess` implements chess rules, bitboard move generation, game state tracking, PGN parsing/serialization, and ECO opening classification in pure C, compiled both as a native library (`libchess.so` / `libchess.a`) and to WebAssembly (`chess.wasm`). Multiple language clients wrap this single core with an aligned `Game` API, with the **JavaScript / WebAssembly** client serving as the primary foundation for the `chessclub` web application.
 
 ---
 
@@ -30,10 +30,16 @@ All chess logic lives in a compact, dependency-free C core:
 - **C++ CLI (`C/src/partita.hpp`, `main.cpp`)**
   - C++23 `PartitaScacchi` wrapper with an interactive `readline`/`ncurses` terminal interface and Stockfish UCI gameplay.
   - Built in three linking variants (`game`, `game_static`, `game_dynamic`) to verify object, static archive, and shared library linkage.
-- **Python (`python/`)**
-  - `ctypes` bindings against `/usr/local/lib/libchess.so` (`game.py`) and an `asyncio` Stockfish UCI client (`uci.py`).
-- **Julia (`julia/`)**
-  - Native `ccall` FFI bindings against `/usr/local/lib/libchess.so` (`chesslib.jl`).
+- **Python (`python_client/`)**
+  - `ctypes` bindings against `libchess.so` (`game.py` / `PyChessGame`) and an `asyncio` Stockfish UCI client (`uci.py`).
+- **Ruby (`ruby_client/`)**
+  - Zero-dependency stdlib `Fiddle` bindings and interactive `Readline` CLI (`game.rb` / `ChessGame`).
+- **C# / .NET 8 (`csharp_client/`)**
+  - P/Invoke bindings (`ChessLib.cs`), `IDisposable` `ChessGame` wrapper (`ChessGame.cs`), and interactive CLI (`Program.cs`).
+- **Julia (`julia_client/`)**
+  - Native `ccall` FFI bindings and GC-finalized `Chess.Game` wrapper (`chesslib.jl`).
+- **BASIC (`basic_client/`)**
+  - Experimental placeholder (`HELLO.BAS` / `todo.txt`).
 
 ---
 
@@ -45,13 +51,14 @@ All chess logic lives in a compact, dependency-free C core:
 ├── C/                # Core C library (libchess.a / libchess.so) and C++ CLI
 ├── emcc/             # Emscripten Wasm build, JS ChessGame API, <chess-board>, Web Worker
 ├── chessclub/        # Online chess club web application (built in stages from emcc/)
-├── python/           # Python ctypes bindings and Stockfish UCI client
-├── julia/            # Julia FFI bindings
+├── python_client/    # Python ctypes bindings, CLI, and Stockfish UCI client
+├── ruby_client/      # Ruby Fiddle bindings and interactive CLI
+├── csharp_client/    # C# (.NET 8) P/Invoke bindings and interactive CLI
+├── julia_client/     # Julia ccall FFI bindings and Chess.Game wrapper
+├── basic_client/     # Experimental BASIC placeholder
 ├── ECO/              # ECO opening tables (TSV / JSON)
 ├── games/            # Sample & historical PGN collections
-├── docs/             # Bitboard and chess engine reference docs
-├── basic/            # Auxiliary experiments
-└── csharp/           # Auxiliary C# REPL submodule
+└── docs/             # Bitboard and chess engine reference docs
 ```
 
 ---
@@ -73,24 +80,36 @@ make emcc       # Builds emcc/chess.js, emcc/chess.wasm, and emcc/simplechess.wa
 make clean      # Cleans build artifacts in both subdirectories
 ```
 
-### Install `libchess.so` for dynamic clients (C++ `game_dynamic`, Python, Julia)
+### Install `libchess.so` for dynamic clients
 
 ```bash
 make install    # Copies C/lib/libchess.so to /usr/local/lib/ and runs ldconfig
 make uninstall  # Removes /usr/local/lib/libchess.so
 ```
 
-### Run the WebAssembly demo locally
+### Run the Clients
 
 ```bash
-cd emcc
-python3 runwasm.py
-# Open http://localhost:2010
+# WebAssembly demo
+cd emcc && python3 runwasm.py      # Open http://localhost:2010
+
+# C++ CLI
+./C/bin/game
+
+# Python CLI / Stockfish UCI
+python3 python_client/game.py
+python3 python_client/uci.py
+
+# Ruby CLI
+ruby ruby_client/game.rb
+
+# C# (.NET 8) CLI
+dotnet run --project csharp_client/ChessClient.csproj
 ```
 
 ---
 
 ## Roadmap
 
-1. Align all language client `Game` classes (C++, Python, Julia) with the JavaScript `ChessGame` API.
+1. ~~Align all language client `Game` classes with the JavaScript `ChessGame` API.~~
 2. Build out the `chessclub` online chess club application in stages, integrating the `<chess-board>` Web Component, Wasm rules engine, and PGN/ECO tooling from `emcc/`.

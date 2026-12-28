@@ -1,0 +1,4 @@
+Implement basic CLI for libchess.so
+Maybe this is a terrible idea. :-)
+
+
