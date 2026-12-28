@@ -1,39 +1,39 @@
 {#extends "layout.html" #}
 
-{#block title #}Edit User &mdash; chessclub{#endblock #}
+{#block title #}{{ t.users_edit_title }} &mdash; {{ t.site_name }}{#endblock #}
 
 {#block contents #}
 <div class="oxi-container">
     <section class="card">
-        <h1>Edit User #{{ target_id }}</h1>
+        <h1>{{ t.users_edit_heading }} #{{ target_id }}</h1>
         <form method="POST" action="/users/{{ target_id }}/edit">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <div class="oxi-field">
-                <label for="e-fullname">Full Name</label>
+                <label for="e-fullname">{{ t.users_col_fullname }}</label>
                 <input id="e-fullname" type="text" name="fullname" value="{{ target_fullname }}" required maxlength="120">
             </div>
             <div class="oxi-field">
-                <label for="e-nickname">Nickname</label>
+                <label for="e-nickname">{{ t.users_col_nickname }}</label>
                 <input id="e-nickname" type="text" name="nickname" value="{{ target_nickname }}" required maxlength="60">
             </div>
             <div class="oxi-field">
-                <label for="e-email">Email</label>
+                <label for="e-email">{{ t.users_col_email }}</label>
                 <input id="e-email" type="email" name="email" value="{{ target_email }}" required maxlength="120">
             </div>
             <div class="oxi-field">
-                <label for="e-role">Role</label>
+                <label for="e-role">{{ t.users_col_role }}</label>
                 <select id="e-role" name="role">
                     <option value="user" {{ sel_user }}>user</option>
                     <option value="admin" {{ sel_admin }}>admin</option>
                 </select>
             </div>
             <div class="oxi-field">
-                <label for="e-password">New Password (leave blank to keep current)</label>
-                <input id="e-password" type="password" name="password" placeholder="Optional">
+                <label for="e-password">{{ t.users_new_password }}</label>
+                <input id="e-password" type="password" name="password" placeholder="{{ t.users_optional }}">
             </div>
             <div class="actions">
-                <button type="submit" class="btn">Save Changes</button>
-                <a class="btn btn-accent" href="/users">Cancel</a>
+                <button type="submit" class="btn">{{ t.users_save_btn }}</button>
+                <a class="btn btn-accent" href="/users">{{ t.users_cancel_btn }}</a>
             </div>
         </form>
     </section>

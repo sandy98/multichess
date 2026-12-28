@@ -1,0 +1,16 @@
+{#extends "layout.html" #}
+
+{#block title #}{{ t.lounge_title }} &mdash; {{ t.site_name }}{#endblock #}
+
+{#block contents #}
+<div class="oxi-container">
+    <section class="card">
+        <div class="actions" style="justify-content: space-between; margin-bottom: 0.5rem;">
+            <h1 style="margin-bottom: 0;">&#9818; {{ t.lounge_heading }}</h1>
+            <span class="oxi-badge">{{ t.coming_soon_badge }}</span>
+        </div>
+        <p style="color: var(--oxi-muted);">{{ t.lounge_desc }}</p>
+        <p><a class="btn" href="/">{{ t.back_home }}</a></p>
+    </section>
+</div>
+{#endblock #}

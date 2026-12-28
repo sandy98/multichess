@@ -1,69 +1,70 @@
 {#extends "layout.html" #}
 
-{#block title #}Home &mdash; chessclub{#endblock #}
+{#block title #}{{ t.home_title }} &mdash; {{ t.site_name }}{#endblock #}
 
 {#block contents #}
 <div class="oxi-container">
     <section class="oxi-hero">
-        <img src="/img/app-icon.svg" alt="chessclub Logo" class="oxi-logo">
-        <h1>Welcome to chessclub!</h1>
+        <img src="/img/knight-logo.png" alt="{{ clubname }} Logo" class="oxi-logo">
+        <h1>{{ t.home_welcome }}</h1>
         <p style="color: var(--oxi-muted); max-width: 560px; margin: 0 auto 0.75rem;">
-            Your new mobile-first, installable PWA <strong>Oxi</strong> application is up and running.
+            {{ t.home_subtitle }}
         </p>
-        <span class="oxi-badge">Oxi v.{{ version }}</span>
+        <span class="oxi-badge">&#9822; {{ session_user.fullname }}</span>
     </section>
 
-    {% if current_user %}
+    {% if is_authenticated %}
     <section class="grid">
         <article class="card">
-            <h2>Signed In</h2>
-            <p>Welcome back, <strong>{{ current_user.fullname }}</strong> (role: <code>{{ current_user.role }}</code>).</p>
+            <h2>{{ t.home_signed_in }}</h2>
+            <p>{{ t.home_welcome_back }} <strong>{{ current_user.fullname }}</strong> ({{ t.home_role }}: <code>{{ current_user.role }}</code>).</p>
             <div class="actions">
-                <a class="btn" href="/users">{% if is_admin %}Manage Users{% else %}View Users{% endif %}</a>
-                <a class="btn btn-danger" href="/logout">Logout</a>
+                {% if is_admin %}
+                <a class="btn" href="/users">{{ t.home_manage_users }}</a>
+                {% endif %}
+                <a class="btn btn-danger" href="/logout">{{ t.nav_logout }}</a>
             </div>
         </article>
         <article class="card">
-            <h2>Template Inheritance</h2>
-            <p>Edit <code>templates/layout.html</code> for the shared navbar &amp; footer, and extend it in every page via <code>&#123;#extends "layout.html" #&#125;</code>.</p>
-            <a class="btn btn-accent" href="/contents">Explore Contents</a>
+            <h2>{{ t.home_club_lobby_title }}</h2>
+            <p>{{ t.home_club_lobby_desc }}</p>
+            <a class="btn btn-accent" href="/lounge">{{ t.home_enter_lounge }}</a>
         </article>
         <article class="card">
-            <h2>PWA Ready</h2>
-            <p>Customize <code>static/css/styles.css</code>, <code>static/manifest.json</code>, and <code>static/img/app-icon.svg</code> to match your brand.</p>
+            <h2>{{ t.home_pwa_title }}</h2>
+            <p>{{ t.home_pwa_desc }}</p>
+            <a class="btn btn-accent" href="/about">{{ t.home_about_app }}</a>
         </article>
     </section>
     {% else %}
     <section class="grid">
         <article class="card">
-            <h2>Sign In</h2>
-            <p style="color: var(--oxi-muted); font-size: 0.92rem;">
-                Starter accounts (<code>scrypt</code> hashed in <code>data/app.sqlite</code>):<br>
-                &bull; <code>user</code> / <code>user</code> (<code>user@oximail.com</code>, role: <code>user</code>)<br>
-                &bull; <code>admin</code> / <code>admin</code> (<code>admin@oximail.com</code>, role: <code>admin</code>)
+            <h2>{{ t.home_sign_in_title }}</h2>
+            <p style="color: var(--oxi-muted); font-size: 0.9rem;">
+                {{ t.home_guest_card_desc }} <strong>{{ session_user.fullname }}</strong>.
             </p>
             <form method="POST" action="/login">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                 <div class="oxi-field">
-                    <label for="login-id">Email or Nickname</label>
-                    <input id="login-id" type="text" name="identifier" placeholder="admin@oximail.com or admin" required>
+                    <label for="login-id">{{ t.home_email_or_nickname }}</label>
+                    <input id="login-id" type="text" name="identifier" placeholder="{{ t.home_email_placeholder }}" required>
                 </div>
                 <div class="oxi-field">
-                    <label for="login-pw">Password</label>
-                    <input id="login-pw" type="password" name="password" placeholder="Password" required>
+                    <label for="login-pw">{{ t.nav_password }}</label>
+                    <input id="login-pw" type="password" name="password" placeholder="{{ t.nav_password }}" required>
                 </div>
-                <button type="submit" class="btn">Sign In</button>
+                <button type="submit" class="btn">{{ t.nav_sign_in }}</button>
             </form>
         </article>
         <article class="card">
-            <h2>Template Inheritance</h2>
-            <p>Edit <code>templates/layout.html</code> for the shared navbar &amp; footer, and extend it in every page via <code>&#123;#extends "layout.html" #&#125;</code>.</p>
-            <a class="btn btn-accent" href="/contents">Explore Contents</a>
+            <h2>{{ t.home_club_lobby_title }}</h2>
+            <p>{{ t.home_club_lobby_desc }}</p>
+            <a class="btn btn-accent" href="/lounge">{{ t.home_enter_lounge }}</a>
         </article>
         <article class="card">
-            <h2>PWA Ready</h2>
-            <p>Customize <code>static/css/styles.css</code>, <code>static/manifest.json</code>, and <code>static/img/app-icon.svg</code> to match your brand.</p>
-            <a class="btn btn-accent" href="/about">About This App</a>
+            <h2>{{ t.home_pwa_title }}</h2>
+            <p>{{ t.home_pwa_desc }}</p>
+            <a class="btn btn-accent" href="/about">{{ t.home_about_app }}</a>
         </article>
     </section>
     {% endif %}

@@ -1,0 +1,75 @@
+{#extends "layout.html" #}
+
+{#block title #}{{ t.practice_title }} &mdash; {{ t.site_name }}{#endblock #}
+
+{#block extra_head #}
+<script type="module" src="/js/chess-board.js"></script>
+<script type="module" src="/js/practice.js"></script>
+{#endblock #}
+
+{#block contents #}
+<div class="oxi-container practice-container"
+     id="practice-root"
+     data-white-to-move="{{ t.practice_white_to_move }}"
+     data-black-to-move="{{ t.practice_black_to_move }}"
+     data-white-resigned="{{ t.practice_white_resigned }}"
+     data-black-resigned="{{ t.practice_black_resigned }}"
+     data-copied="{{ t.practice_copied }}">
+
+    <div class="practice-header">
+        <h1>&#9822; {{ t.practice_heading }}</h1>
+        <span class="oxi-badge" id="practice-turn">{{ t.practice_white_to_move }}</span>
+    </div>
+
+    <div class="practice-layout">
+        <div class="practice-board-wrap">
+            <div id="practice-loading" class="practice-loading">{{ t.practice_loading }}</div>
+            <chess-board id="practice-board" square-size="60" board-theme="wood" style="display: none;"></chess-board>
+        </div>
+
+        <section class="card practice-panel">
+            <div class="practice-status-bar">
+                <span class="oxi-badge" id="practice-eco" hidden></span>
+                <div class="actions">
+                    <button type="button" class="btn btn-accent btn-sm" id="btn-copy-pgn">{{ t.practice_copy_pgn }}</button>
+                    <button type="button" class="btn btn-accent btn-sm" id="btn-copy-fen">{{ t.practice_copy_fen }}</button>
+                </div>
+            </div>
+
+            <div id="practice-banner" class="practice-banner" role="status" hidden></div>
+
+            <textarea id="practice-pgn" class="practice-pgn" readonly aria-label="PGN"></textarea>
+
+            <div class="practice-nav-row">
+                <button type="button" class="btn btn-sm" id="btn-first" title="{{ t.practice_first }}">&laquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&lsaquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-next" title="{{ t.practice_next }}">&rsaquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
+            </div>
+
+            <div class="practice-actions-row">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>
+                <button type="button" class="btn btn-sm" id="btn-reset">{{ t.practice_reset }}</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btn-resign">{{ t.practice_resign }}</button>
+                <button type="button" class="btn btn-accent btn-sm" id="btn-promotion">{{ t.practice_promotion }}</button>
+            </div>
+
+            <div class="practice-selects-row">
+                <div class="oxi-field" style="margin-bottom: 0;">
+                    <label for="fens">{{ t.practice_position }}</label>
+                    <select id="fens"></select>
+                </div>
+                <div class="oxi-field" style="margin-bottom: 0;">
+                    <label for="cbo-themes">{{ t.practice_board_theme }}</label>
+                    <select id="cbo-themes"></select>
+                </div>
+            </div>
+
+            <form id="fen-form" class="practice-fen-row">
+                <input id="fen-input" type="text" placeholder="{{ t.practice_fen_placeholder }}" aria-label="{{ t.practice_load_fen }}">
+                <button type="submit" class="btn btn-sm">{{ t.practice_load_fen }}</button>
+            </form>
+        </section>
+    </div>
+</div>
+{#endblock #}

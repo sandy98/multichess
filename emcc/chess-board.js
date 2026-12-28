@@ -306,7 +306,7 @@ const board_template = `
             </dialog>
 
 `
-const ecodata = await fetch("./eco.json");
+const ecodata = await fetch(new URL("./eco.json", import.meta.url));
 const ecocodes = await ecodata.json();
 
 const ecocodes_sorted_by_mc_desc = ecocodes.toSorted((a, b) => b.move_count - a.move_count);
@@ -344,6 +344,16 @@ class ChessBoard extends HTMLElement {
     }
             
     static get themes() { return {
+        wood: {
+            light: "#f0d9b5",
+            dark: "#b58863",
+            selected: "#f6eb8b"
+        },
+        green: {
+            light: "#f5f5dc",
+            dark: "seagreen",
+            selected: "#aaffaa"
+        },
         blue: {
             light: "aliceblue",
             dark: "steelblue",
@@ -353,11 +363,6 @@ class ChessBoard extends HTMLElement {
             light: "#dfdfdf",
             dark: "#56b6e2",
             selected: "cyan"
-        },
-        green: {
-            light: "#f5f5dc",
-            dark: "seagreen",
-            selected: "#aaffaa"
         },
         teal: {
             dark: "teal",
