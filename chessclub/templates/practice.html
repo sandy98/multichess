@@ -10,10 +10,12 @@
 {#block contents #}
 <div class="oxi-container practice-container"
      id="practice-root"
+     data-player-name="{{ session_user.fullname }}"
      data-white-to-move="{{ t.practice_white_to_move }}"
      data-black-to-move="{{ t.practice_black_to_move }}"
      data-white-resigned="{{ t.practice_white_resigned }}"
      data-black-resigned="{{ t.practice_black_resigned }}"
+     data-sf-thinking="{{ t.practice_sf_thinking }}"
      data-copied="{{ t.practice_copied }}">
 
     <div class="practice-header">
@@ -33,6 +35,33 @@
                 <div class="actions">
                     <button type="button" class="btn btn-accent btn-sm" id="btn-copy-pgn">{{ t.practice_copy_pgn }}</button>
                     <button type="button" class="btn btn-accent btn-sm" id="btn-copy-fen">{{ t.practice_copy_fen }}</button>
+                </div>
+            </div>
+
+            <div class="practice-sf-box">
+                <div class="practice-sf-toggle">
+                    <label class="practice-sf-check" for="chk-stockfish">
+                        <input id="chk-stockfish" type="checkbox">
+                        <span>{{ t.practice_vs_stockfish }}</span>
+                    </label>
+                    <span class="oxi-badge" id="sf-thinking" hidden>{{ t.practice_sf_thinking }}</span>
+                </div>
+                <div class="practice-sf-options is-disabled" id="sf-options">
+                    <div class="oxi-field" style="margin-bottom: 0;">
+                        <label for="sf-level">{{ t.practice_sf_level }}</label>
+                        <select id="sf-level" disabled>
+                            <option value="100">{{ t.practice_sf_easy }}</option>
+                            <option value="300" selected>{{ t.practice_sf_medium }}</option>
+                            <option value="500">{{ t.practice_sf_hard }}</option>
+                        </select>
+                    </div>
+                    <div class="oxi-field" style="margin-bottom: 0;">
+                        <label for="sf-color">{{ t.practice_sf_play_as }}</label>
+                        <select id="sf-color" disabled>
+                            <option value="w" selected>{{ t.practice_sf_white }}</option>
+                            <option value="b">{{ t.practice_sf_black }}</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 

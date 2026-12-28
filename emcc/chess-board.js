@@ -152,6 +152,7 @@ const board_style = `
                     background-color: transparent;
                 }
                 .square {
+                    position: relative;
                     display: flex;
                     flex-direction: column;
                     width: calc(var(--square-size) * 1pt);

@@ -1,3 +1,5 @@
+import { StockfishClient } from '/js/sf-worker.js';
+
 const toTitle = (str) =>
     str
         .replace(/[\-_]+/g, ' ')
@@ -11,6 +13,10 @@ function initPracticeRoom() {
     const board = document.getElementById('practice-board');
     if (!root || !board) return;
 
+    // Preload Stockfish worker right on page start
+    const stockfish = new StockfishClient('/js/stockfish.js');
+    stockfish.init().catch((err) => console.error('Stockfish init failed:', err));
+
     const loadingEl = document.getElementById('practice-loading');
     const pgnEl = document.getElementById('practice-pgn');
     const turnEl = document.getElementById('practice-turn');
@@ -21,6 +27,14 @@ function initPracticeRoom() {
     const fenForm = document.getElementById('fen-form');
     const fenInput = document.getElementById('fen-input');
 
+    // Stockfish controls
+    const chkStockfish = document.getElementById('chk-stockfish');
+    const sfOptionsEl = document.getElementById('sf-options');
+    const sfLevelSelect = document.getElementById('sf-level');
+    const sfColorSelect = document.getElementById('sf-color');
+    const sfThinkingEl = document.getElementById('sf-thinking');
+
+    const playerName = root.dataset.playerName || 'Player';
     const labels = {
         whiteToMove: root.dataset.whiteToMove || 'White to move',
         blackToMove: root.dataset.blackToMove || 'Black to move',
@@ -28,6 +42,10 @@ function initPracticeRoom() {
         blackResigned: root.dataset.blackResigned || 'Black resigned',
         copied: root.dataset.copied || 'Copied!',
     };
+
+    const isVsStockfish = () => Boolean(chkStockfish && chkStockfish.checked);
+    const getMoveTime = () => parseInt(sfLevelSelect?.value || '300', 10) || 300;
+    const getHumanColor = () => (sfColorSelect?.value === 'b' ? 'b' : 'w');
 
     const computeSquareSize = () => {
         const vw = window.innerWidth;
@@ -46,6 +64,10 @@ function initPracticeRoom() {
         }
     };
 
+    const setThinking = (thinking) => {
+        if (sfThinkingEl) sfThinkingEl.hidden = !thinking;
+    };
+
     const syncUI = () => {
         pgnEl.value = board.pgn || '';
         pgnEl.scrollTop = pgnEl.scrollHeight;
@@ -55,11 +77,73 @@ function initPracticeRoom() {
         turnEl.textContent = ac === 'b' ? labels.blackToMove : labels.whiteToMove;
 
         const eco = board.eco;
-        if (eco) {
+        if (eco && eco !== '?') {
             ecoEl.textContent = `ECO: ${eco}`;
             ecoEl.hidden = false;
         } else {
             ecoEl.hidden = true;
+        }
+    };
+
+    const applyPlayerHeaders = () => {
+        if (isVsStockfish()) {
+            const human = getHumanColor();
+            board.setHeader('White', human === 'w' ? playerName : 'Stockfish');
+            board.setHeader('Black', human === 'b' ? playerName : 'Stockfish');
+        } else {
+            board.setHeader('White', 'White Player');
+            board.setHeader('Black', 'Black Player');
+        }
+    };
+
+    const maybeTriggerStockfish = async () => {
+        if (!isVsStockfish() || board.defined) {
+            setThinking(false);
+            return;
+        }
+        if (board.activeColor === getHumanColor()) {
+            setThinking(false);
+            return;
+        }
+
+        // Jump to latest position before asking Stockfish to move
+        board.goLast();
+        const fen = board.fen;
+        const movetime = getMoveTime();
+        setThinking(true);
+        try {
+            const best = await stockfish.bestMove(fen, movetime);
+            setThinking(false);
+            if (!best || !isVsStockfish() || board.defined) return;
+            if (board.activeColor === getHumanColor()) return;
+            await board.move(best);
+        } catch (err) {
+            setThinking(false);
+            console.error('Stockfish error:', err);
+        }
+    };
+
+    const applyStockfishMode = () => {
+        const enabled = isVsStockfish();
+        sfLevelSelect.disabled = !enabled;
+        sfColorSelect.disabled = !enabled;
+        sfOptionsEl.classList.toggle('is-disabled', !enabled);
+
+        stockfish.stop();
+        setThinking(false);
+
+        if (enabled) {
+            const human = getHumanColor();
+            board.mode = 'PLAY';
+            board.humanPlayer = human;
+            board.flipped = human === 'b';
+            applyPlayerHeaders();
+            syncUI();
+            maybeTriggerStockfish();
+        } else {
+            board.mode = 'ANALYSIS';
+            applyPlayerHeaders();
+            syncUI();
         }
     };
 
@@ -72,7 +156,6 @@ function initPracticeRoom() {
     };
 
     const onBoardReady = () => {
-        // Populate position presets
         fensSelect.replaceChildren();
         for (const [key, fenVal] of Object.entries(board.constructor.assortedFens)) {
             const opt = document.createElement('option');
@@ -82,7 +165,6 @@ function initPracticeRoom() {
         }
         fensSelect.selectedIndex = 0;
 
-        // Populate board themes
         themesSelect.replaceChildren();
         for (const themeName of Object.keys(board.constructor.themes)) {
             const opt = document.createElement('option');
@@ -105,7 +187,7 @@ function initPracticeRoom() {
         computeSquareSize();
         loadingEl.style.display = 'none';
         board.style.display = 'flex';
-        syncUI();
+        applyStockfishMode();
     };
 
     let readyDone = false;
@@ -124,9 +206,12 @@ function initPracticeRoom() {
     board.addEventListener('move', (ev) => {
         syncUI();
         if (ev.detail && ev.detail.defined) {
+            stockfish.stop();
+            setThinking(false);
             showBanner(ev.detail.status || board.result);
         } else {
             showBanner('');
+            maybeTriggerStockfish();
         }
     });
 
@@ -135,10 +220,16 @@ function initPracticeRoom() {
     });
 
     board.addEventListener('resign', (ev) => {
+        stockfish.stop();
+        setThinking(false);
         syncUI();
         const who = ev.detail && ev.detail.player === 'w' ? labels.whiteResigned : labels.blackResigned;
         showBanner(`${who} (${board.result})`);
     });
+
+    // Stockfish toggle & selectors
+    chkStockfish.addEventListener('change', applyStockfishMode);
+    sfColorSelect.addEventListener('change', applyStockfishMode);
 
     // Navigation buttons
     document.getElementById('btn-first').addEventListener('click', () => board.goFirst());
@@ -149,22 +240,33 @@ function initPracticeRoom() {
     // Board action buttons
     document.getElementById('btn-flip').addEventListener('click', () => board.flip());
     document.getElementById('btn-resign').addEventListener('click', () => {
-        if (!board.defined) board.resign(board.activeColor);
+        if (!board.defined) {
+            const resigning = isVsStockfish() ? getHumanColor() : board.activeColor;
+            board.resign(resigning);
+        }
     });
     document.getElementById('btn-reset').addEventListener('click', () => {
+        stockfish.stop();
+        setThinking(false);
         const selectedFen = fensSelect.value || undefined;
         board.reset_game(selectedFen);
+        applyPlayerHeaders();
         showBanner('');
         syncUI();
+        maybeTriggerStockfish();
     });
     document.getElementById('btn-promotion').addEventListener('click', () => board.choosePromotion());
 
     // Position preset selector
     fensSelect.addEventListener('change', () => {
         if (!fensSelect.value) return;
+        stockfish.stop();
+        setThinking(false);
         board.reset_game(fensSelect.value);
+        applyPlayerHeaders();
         showBanner('');
         syncUI();
+        maybeTriggerStockfish();
     });
 
     // Board theme selector
@@ -194,12 +296,16 @@ function initPracticeRoom() {
         ev.preventDefault();
         const fen = fenInput.value.trim();
         if (!fen) return;
+        stockfish.stop();
+        setThinking(false);
         board.reset_game(fen);
+        applyPlayerHeaders();
         showBanner('');
         syncUI();
+        maybeTriggerStockfish();
     });
 
-    // Keyboard navigation (when not typing in an input/textarea)
+    // Keyboard navigation
     window.addEventListener('keydown', (ev) => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -219,6 +325,7 @@ function initPracticeRoom() {
     });
 
     window.addEventListener('resize', computeSquareSize);
+    window.addEventListener('beforeunload', () => stockfish.terminate());
 }
 
 if (document.readyState === 'loading') {
