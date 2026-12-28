@@ -105,6 +105,9 @@ ruby ruby_client/game.rb
 
 # C# (.NET 8) CLI
 dotnet run --project csharp_client/ChessClient.csproj
+
+# Julia CLI
+julia julia_client/game.jl
 ```
 
 ---
