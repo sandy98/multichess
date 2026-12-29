@@ -22,6 +22,7 @@ function initPracticeRoom() {
     const loadingEl = document.getElementById('practice-loading');
     const pgnEl = document.getElementById('practice-pgn');
     const turnEl = document.getElementById('practice-turn');
+    let turnToastTimer = null;
     const ecoEl = document.getElementById('practice-eco');
     const bannerEl = document.getElementById('practice-banner');
     const fensSelect = document.getElementById('fens');
@@ -75,6 +76,16 @@ function initPracticeRoom() {
 
     const setThinking = (thinking) => {
         if (sfThinkingEl) sfThinkingEl.hidden = !thinking;
+    };
+
+    const flashTurnBadge = () => {
+        if (!turnEl || board.defined) return;
+        turnEl.classList.add('is-visible');
+        if (turnToastTimer) clearTimeout(turnToastTimer);
+        turnToastTimer = setTimeout(() => {
+            turnEl.classList.remove('is-visible');
+            turnToastTimer = null;
+        }, 1100);
     };
 
     const syncUI = () => {
@@ -290,6 +301,7 @@ function initPracticeRoom() {
             showBanner(ev.detail.status || board.result);
         } else {
             showBanner('');
+            flashTurnBadge();
             maybeTriggerStockfish();
         }
     });
@@ -381,6 +393,9 @@ function initPracticeRoom() {
     document.getElementById('btn-flip').addEventListener('click', () => {
         board.flip();
         saveState();
+    });
+    board.addEventListener('dblclick', () => {
+        setTimeout(() => saveState(), 0);
     });
     document.getElementById('btn-resign').addEventListener('click', () => {
         if (!board.defined) {

@@ -88,7 +88,17 @@ body {
     color: var(--oxi-text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     line-height: 1.55;
+    user-select: none;
+    -webkit-user-select: none;
     transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+input,
+textarea,
+code,
+[contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
 }
 
 nav.oxi-nav {
@@ -489,6 +499,9 @@ code {
 img, video {
     max-width: 100%;
     height: auto;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
 }
 
 a {
@@ -618,6 +631,16 @@ footer.oxi-footer {
 
 .practice-header h1 {
     margin: 0;
+}
+
+.practice-turn-toast {
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    pointer-events: none;
+}
+
+.practice-turn-toast.is-visible {
+    opacity: 1;
 }
 
 .practice-layout {

@@ -198,9 +198,54 @@ const board_style = `
                 .light {
                     background-color: var(--light-bg);
                 }
+                .board-stage {
+                    display: inline-flex;
+                    flex-direction: column;
+                    align-items: center;
+                    max-width: 100%;
+                }
+                .turn-rail {
+                    width: calc(var(--sq) * 8);
+                    height: 40px;
+                    padding: 8px 0;
+                    box-sizing: border-box;
+                    display: flex;
+                    justify-content: flex-end;
+                    align-items: center;
+                }
+                .turn-slot {
+                    width: var(--sq);
+                    height: 100%;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .turn-pawn {
+                    width: 22px;
+                    height: 22px;
+                    padding: 2px;
+                    border-radius: 50%;
+                    background: var(--light-bg);
+                    border: 1px solid var(--dark-bg);
+                    object-fit: contain;
+                    opacity: 0;
+                    transform: scale(0.8);
+                    transition: opacity 0.2s ease, transform 0.2s ease;
+                    pointer-events: none;
+                }
+                .turn-pawn.is-active {
+                    opacity: 1;
+                    transform: scale(1);
+                }
             </style>
             `;
 const board_template = `            
+            <div class="board-stage">
+            <div class="turn-rail" aria-hidden="true">
+                <div class="turn-slot">
+                    <img class="turn-pawn" id="turn-pawn-top" src="${chessSet.p}" alt="">
+                </div>
+            </div>
             <div class="board">
                 <div class="rank">
                     <div class="square light"></div>
@@ -282,6 +327,12 @@ const board_template = `
                     <div class="square dark"></div>
                     <div class="square light"></div>
                 </div>
+            </div>
+            <div class="turn-rail" aria-hidden="true">
+                <div class="turn-slot">
+                    <img class="turn-pawn" id="turn-pawn-bottom" src="${chessSet.P}" alt="">
+                </div>
+            </div>
             </div>
             <dialog id="default-promotion-dialog">
                 <div class="rank5">
@@ -625,6 +676,34 @@ class ChessBoard extends HTMLElement {
                 img.classList.add('figure');
                 squares[number].appendChild(img);
             }
+        }
+        this.updateTurnIndicator();
+    }
+
+    updateTurnIndicator() {
+        const topPawn = this.shadowRoot?.querySelector('#turn-pawn-top');
+        const bottomPawn = this.shadowRoot?.querySelector('#turn-pawn-bottom');
+        if (!topPawn || !bottomPawn) return;
+
+        if (!this._game || this.defined) {
+            topPawn.classList.remove('is-active');
+            bottomPawn.classList.remove('is-active');
+            return;
+        }
+
+        const ac = this.activeColor;
+        const flipped = this.flipped;
+        const showTop = (ac === 'b' && !flipped) || (ac === 'w' && flipped);
+        const src = ac === 'b' ? chessSet.p : chessSet.P;
+
+        if (showTop) {
+            topPawn.src = src;
+            topPawn.classList.add('is-active');
+            bottomPawn.classList.remove('is-active');
+        } else {
+            bottomPawn.src = src;
+            bottomPawn.classList.add('is-active');
+            topPawn.classList.remove('is-active');
         }
     }
 
@@ -1014,6 +1093,7 @@ class ChessBoard extends HTMLElement {
         } else {
             throw new Error(`Invalid colour: ${colour}. Valid values are 'w' and 'b'.`);
         }
+        this.updateTurnIndicator();
         const eventResign = new CustomEvent('resign', {detail: {player: colour}});
         this.dispatchEvent(eventResign);
         return true;
