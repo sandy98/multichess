@@ -2,6 +2,7 @@
 """Main OxiApp entry point for chessclub."""
 
 import html
+import json
 import random
 import time
 from pathlib import Path
@@ -13,6 +14,7 @@ from oxi.oxiapp import OxiApp
 from oxi.static import static_app
 
 BASE_DIR = Path(__file__).resolve().parent
+GAMES_DIR = BASE_DIR.parent / "games"
 CLUB_NAME = "4Knights"
 ASSET_VERSION = str(int(time.time()))
 app = OxiApp("chessclub", template_dir=str(BASE_DIR / "templates"))
@@ -222,6 +224,31 @@ async def practice():
 @app.get("/library")
 async def library():
     return await _render_page("library.html")
+
+
+@app.get("/api/library/collections")
+async def library_collections():
+    items = []
+    if GAMES_DIR.is_dir():
+        for p in sorted(GAMES_DIR.glob("*.pgn"), key=lambda x: x.name.lower()):
+            title = p.stem.replace("-", " ").replace("_", " ").title()
+            items.append({"file": p.name, "title": title})
+    return json.dumps(items).encode("utf-8")
+
+
+@app.get("/api/library/pgn/<filename>")
+async def library_pgn_file(filename: str):
+    if (
+        not filename.endswith(".pgn")
+        or "/" in filename
+        or "\\" in filename
+        or ".." in filename
+    ):
+        return b""
+    target = (GAMES_DIR / filename).resolve()
+    if not target.is_file() or target.parent != GAMES_DIR.resolve():
+        return b""
+    return target.read_bytes()
 
 
 @app.get("/lounge")

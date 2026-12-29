@@ -2,15 +2,87 @@
 
 {#block title #}{{ t.library_title }} &mdash; {{ t.site_name }}{#endblock #}
 
+{#block extra_head #}
+<script type="module" src="/js/chess-board.js?v={{ asset_v }}"></script>
+<script type="module" src="/js/library.js?v={{ asset_v }}"></script>
+{#endblock #}
+
 {#block contents #}
-<div class="oxi-container">
-    <section class="card">
-        <div class="actions" style="justify-content: space-between; margin-bottom: 0.5rem;">
-            <h1 style="margin-bottom: 0;">&#9820; {{ t.library_heading }}</h1>
-            <span class="oxi-badge">{{ t.coming_soon_badge }}</span>
+<div class="oxi-container practice-container"
+     id="library-root"
+     data-no-game="{{ t.library_no_game }}"
+     data-loading-games="{{ t.library_loading_games }}"
+     data-ply-label="{{ t.library_ply }}"
+     data-copied="{{ t.practice_copied }}">
+
+    <div class="practice-header">
+        <h1>&#9820; {{ t.library_heading }}</h1>
+        <button type="button" class="btn btn-sm" id="btn-load-game">&#128214; {{ t.library_load_game }}</button>
+    </div>
+
+    <div class="practice-layout">
+        <div class="practice-board-wrap">
+            <div id="library-loading" class="practice-loading">{{ t.practice_loading }}</div>
+            <chess-board id="library-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
         </div>
-        <p style="color: var(--oxi-muted);">{{ t.library_desc }}</p>
-        <p><a class="btn" href="/">{{ t.back_home }}</a></p>
-    </section>
+
+        <section class="card practice-panel">
+            <div class="practice-status-bar">
+                <span class="oxi-badge" id="library-eco" hidden></span>
+                <div class="actions">
+                    <button type="button" class="btn btn-accent btn-sm" id="btn-copy-pgn">{{ t.practice_copy_pgn }}</button>
+                    <button type="button" class="btn btn-accent btn-sm" id="btn-copy-fen">{{ t.practice_copy_fen }}</button>
+                </div>
+            </div>
+
+            <div class="library-meta">
+                <span id="library-game-title">{{ t.library_no_game }}</span>
+                <span class="library-ply" id="library-ply"></span>
+            </div>
+
+            <textarea id="library-pgn" class="practice-pgn" readonly aria-label="PGN"></textarea>
+
+            <div class="practice-nav-row">
+                <button type="button" class="btn btn-sm" id="btn-first" title="{{ t.practice_first }}">&laquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&lsaquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-next" title="{{ t.practice_next }}">&rsaquo;</button>
+                <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
+            </div>
+
+            <div class="practice-actions-row">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>
+                <button type="button" class="btn btn-sm" id="btn-open-practice">&#9822; {{ t.library_open_practice }}</button>
+            </div>
+
+            <div class="oxi-field" style="margin-bottom: 0;">
+                <label for="cbo-themes">{{ t.practice_board_theme }}</label>
+                <select id="cbo-themes"></select>
+            </div>
+        </section>
+    </div>
+
+    <dialog id="games-dlg" class="library-dialog">
+        <div class="library-dialog-header">
+            <img src="/img/knight-logo.png" alt="Library" class="sf-hint-icon">
+            <h2>{{ t.library_memorable_games }}</h2>
+        </div>
+        <form method="dialog">
+            <div class="oxi-field">
+                <label for="pgn-list">{{ t.library_collections }}</label>
+                <select id="pgn-list" name="pgn-list"></select>
+            </div>
+            <div class="oxi-field">
+                <label for="game-list">
+                    {{ t.library_games }}
+                    <span class="oxi-badge" id="games-count-badge" style="margin-left: 0.4rem;" hidden></span>
+                </label>
+                <select id="game-list" name="game-list" autofocus></select>
+            </div>
+            <div class="library-dialog-actions">
+                <button type="submit" class="btn btn-accent" value="ok">{{ t.library_ok }}</button>
+                <button type="submit" class="btn btn-danger" value="cancel">{{ t.library_cancel }}</button>
+            </div>
+        </form>
+    </dialog>
 </div>
 {#endblock #}
