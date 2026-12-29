@@ -48,13 +48,6 @@ function initPracticeRoom() {
     const getMoveTime = () => parseInt(sfLevelSelect?.value || '300', 10) || 300;
     const getHumanColor = () => (sfColorSelect?.value === 'b' ? 'b' : 'w');
 
-    const computeSquareSize = () => {
-        const vw = window.innerWidth;
-        const maxBoardPx = vw >= 960 ? 512 : Math.min(vw - 56, 480);
-        const sq = Math.max(34, Math.min(64, Math.floor(maxBoardPx / 8)));
-        board.setAttribute('square-size', String(sq));
-    };
-
     const showBanner = (text, { flash = true } = {}) => {
         bannerEl.classList.remove('is-flashing');
         if (!text) {
@@ -223,7 +216,6 @@ function initPracticeRoom() {
         board.theme = savedTheme;
         themesSelect.value = savedTheme;
 
-        computeSquareSize();
         loadingEl.style.display = 'none';
         board.style.display = 'flex';
 
@@ -253,10 +245,28 @@ function initPracticeRoom() {
         onBoardReady();
     };
 
+    const showLoadError = (msg) => {
+        if (!readyDone && loadingEl) {
+            loadingEl.textContent = msg;
+        }
+    };
+
+    window.addEventListener('error', (ev) => {
+        showLoadError(`Error: ${ev.message || ev.error}`);
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+        showLoadError(`Error: ${ev.reason?.message || ev.reason}`);
+    });
+
     if (customElements.get('chess-board') && board.constructor?.themes) {
         ensureReady();
     } else {
         board.addEventListener('connected', ensureReady, { once: true });
+        customElements.whenDefined('chess-board').then(() => {
+            if (!readyDone && board.constructor?.themes) {
+                ensureReady();
+            }
+        });
     }
 
     board.addEventListener('move', (ev) => {
@@ -413,7 +423,6 @@ function initPracticeRoom() {
         }
     });
 
-    window.addEventListener('resize', computeSquareSize);
     window.addEventListener('beforeunload', () => {
         saveState();
         stockfish.terminate();

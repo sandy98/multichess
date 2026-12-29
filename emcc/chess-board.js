@@ -25,10 +25,13 @@ const DEFAULT_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const base_style = `
             <style>
                 :host {
+                    display: inline-block;
+                    max-width: 100%;
                     user-select: none;
                     touch-action: none;
                     --square-size: 60;
-                    --figure-size: calc(var(--square-size) * 0.9pt);
+                    --sq: min(calc(var(--square-size) * 1px), calc((100vw - 56px) / 8));
+                    --figure-size: calc(var(--sq) * 0.88);
                     --light-bg: aliceblue;
                     --dark-bg: steelblue;
                     --selected-bg: #aaffaa;
@@ -109,34 +112,35 @@ const board_style = `
                 .board {
                     display: flex;
                     flex-direction: column;
-                    width: calc((var(--square-size) * 8pt));
-                    min-width: calc((var(--square-size) * 8pt));;
-                    max-width: calc((var(--square-size) * 8pt));;
-                    height: calc((var(--square-size) * 8pt));;
-                    min-height: calc((var(--square-size) * 8pt));;
-                    max-height: calc((var(--square-size) * 8pt));;
+                    width: calc(var(--sq) * 8);
+                    min-width: calc(var(--sq) * 8);
+                    max-width: calc(var(--sq) * 8);
+                    height: calc(var(--sq) * 8);
+                    min-height: calc(var(--sq) * 8);
+                    max-height: calc(var(--sq) * 8);
                     border: solid 1px;
-                    margin-left: 1rem;
+                    margin: 0 auto;
+                    box-sizing: content-box;
                 }
                 .rank {
                     display: flex;
                     flex-direction: row;
-                    width: calc(var(--square-size) * 8pt);
-                    min-width: calc(var(--square-size) * 8pt);
-                    max-width: calc(var(--square-size) * 8pt);
-                    height: calc(var(--square-size) * 1pt);
-                    min-height: calc(var(--square-size) * 1pt);
-                    max-height: calc(var(--square-size) * 1pt);
+                    width: calc(var(--sq) * 8);
+                    min-width: calc(var(--sq) * 8);
+                    max-width: calc(var(--sq) * 8);
+                    height: var(--sq);
+                    min-height: var(--sq);
+                    max-height: var(--sq);
                 }
                 .rank5 {
                     display: flex;
                     flex-direction: row;
-                    width: calc(var(--square-size) * 5pt);
-                    min-width: calc(var(--square-size) * 5pt);
-                    max-width: calc(var(--square-size) * 5pt);
-                    height: calc(var(--square-size) * 1pt);
-                    min-height: calc(var(--square-size) * 1pt);
-                    max-height: calc(var(--square-size) * 1pt);
+                    width: calc(var(--sq) * 5);
+                    min-width: calc(var(--sq) * 5);
+                    max-width: calc(var(--sq) * 5);
+                    height: var(--sq);
+                    min-height: var(--sq);
+                    max-height: var(--sq);
                     cursor: pointer;
                     overflow: hidden;
                 }
@@ -155,12 +159,12 @@ const board_style = `
                     position: relative;
                     display: flex;
                     flex-direction: column;
-                    width: calc(var(--square-size) * 1pt);
-                    min-width: calc(var(--square-size) * 1pt);
-                    max-width: calc(var(--square-size) * 1pt);
-                    height: calc(var(--square-size) * 1pt);
-                    min-height: calc(var(--square-size) * 1pt);
-                    max-height: calc(var(--square-size) * 1pt);
+                    width: var(--sq);
+                    min-width: var(--sq);
+                    max-width: var(--sq);
+                    height: var(--sq);
+                    min-height: var(--sq);
+                    max-height: var(--sq);
                     justify-content: center;
                     align-items: center;
                     font-size: var(--figure-size);

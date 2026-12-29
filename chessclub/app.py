@@ -3,6 +3,7 @@
 
 import html
 import random
+import time
 from pathlib import Path
 
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
@@ -13,6 +14,7 @@ from oxi.static import static_app
 
 BASE_DIR = Path(__file__).resolve().parent
 CLUB_NAME = "4Knights"
+ASSET_VERSION = str(int(time.time()))
 app = OxiApp("chessclub", template_dir=str(BASE_DIR / "templates"))
 
 SUPPORTED_THEMES = ("chessy-light", "chessy-dark")
@@ -159,6 +161,7 @@ async def _render_page(template_name: str, **context):
     bundle = get_bundle(lang, clubname=CLUB_NAME)
 
     context.setdefault("clubname", CLUB_NAME)
+    context.setdefault("asset_v", ASSET_VERSION)
     context.setdefault("version", app.version)
     context.setdefault("current_user", logged_user)
     context.setdefault("session_user", session_user)

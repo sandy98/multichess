@@ -3,8 +3,8 @@
 {#block title #}{{ t.practice_title }} &mdash; {{ t.site_name }}{#endblock #}
 
 {#block extra_head #}
-<script type="module" src="/js/chess-board.js"></script>
-<script type="module" src="/js/practice.js"></script>
+<script type="module" src="/js/chess-board.js?v={{ asset_v }}"></script>
+<script type="module" src="/js/practice.js?v={{ asset_v }}"></script>
 {#endblock #}
 
 {#block contents #}
@@ -26,7 +26,7 @@
     <div class="practice-layout">
         <div class="practice-board-wrap">
             <div id="practice-loading" class="practice-loading">{{ t.practice_loading }}</div>
-            <chess-board id="practice-board" square-size="60" board-theme="wood" style="display: none;"></chess-board>
+            <chess-board id="practice-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
         </div>
 
         <section class="card practice-panel">

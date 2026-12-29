@@ -604,7 +604,9 @@ footer.oxi-footer {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 0.85rem;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0.75rem;
     background: var(--oxi-card);
     border: 1px solid var(--oxi-border);
     border-radius: var(--oxi-radius);
