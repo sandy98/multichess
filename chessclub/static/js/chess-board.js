@@ -437,9 +437,105 @@ class ChessBoard extends HTMLElement {
     }
 
     reset_game(fen=DEFAULT_FEN) {
+        if (this._game) {
+            chessModule._free_game(this._game);
+        }
         this._game = chessModule.ccall("init_game", "number", ["string"], [fen]);
+        this._currentPosition = 0;
         this.unselectSquare();
         this.showFigures();
+    }
+
+    undo(plies = 1) {
+        const total = this.length;
+        if (total <= 0 || plies <= 0) return false;
+        const target = Math.max(0, total - plies);
+
+        // Preserve initial FEN, player headers, and SAN moves up to target
+        const pos0 = chessModule._game_position(this._game, 0);
+        const fenPtr = chessModule._position2fen(pos0);
+        const initialFen = chessModule.UTF8ToString(fenPtr);
+        chessModule._safe_free(fenPtr);
+
+        const white = this.getHeader("White");
+        const black = this.getHeader("Black");
+        const movesToReplay = [];
+        for (let i = 1; i <= target; i++) {
+            const pos = chessModule._game_position(this._game, i);
+            movesToReplay.push(chessModule.ccall("san_from_pos", "string", ["number"], [pos]));
+        }
+
+        chessModule._free_game(this._game);
+        this._game = chessModule.ccall("init_game", "number", ["string"], [initialFen]);
+        if (white) this.setHeader("White", white);
+        if (black) this.setHeader("Black", black);
+
+        for (const san of movesToReplay) {
+            chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
+        }
+
+        this.setHeader("ECO", this.eco);
+        this._currentPosition = this.length;
+        this.scheduledMove = null;
+        this.unselectSquare();
+        this.showFigures();
+        this.dispatchEvent(new CustomEvent('positionchange', { detail: { position: this._currentPosition } }));
+        return true;
+    }
+
+    exportState() {
+        if (!this._game) return null;
+        const pos0 = chessModule._game_position(this._game, 0);
+        const fenPtr = chessModule._position2fen(pos0);
+        const initialFen = chessModule.UTF8ToString(fenPtr);
+        chessModule._safe_free(fenPtr);
+
+        const moves = [];
+        const total = this.length;
+        for (let i = 1; i <= total; i++) {
+            const pos = chessModule._game_position(this._game, i);
+            moves.push(chessModule.ccall("san_from_pos", "string", ["number"], [pos]));
+        }
+
+        const resignedCode = chessModule.ccall("resigned", "number", ["number"], [this._game]);
+        return {
+            initialFen,
+            moves,
+            white: this.getHeader("White"),
+            black: this.getHeader("Black"),
+            resigned: resignedCode ? String.fromCharCode(resignedCode) : "",
+            currentPosition: this._currentPosition,
+            flipped: this.flipped,
+        };
+    }
+
+    importState(state) {
+        if (!state || !state.initialFen) return false;
+        if (this._game) chessModule._free_game(this._game);
+        this._game = chessModule.ccall("init_game", "number", ["string"], [state.initialFen]);
+        if (state.white) this.setHeader("White", state.white);
+        if (state.black) this.setHeader("Black", state.black);
+
+        if (Array.isArray(state.moves)) {
+            for (const san of state.moves) {
+                chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
+            }
+        }
+
+        if (state.resigned === "w" || state.resigned === "b") {
+            chessModule.ccall("resign", null, ["number", "number"], [this._game, state.resigned.charCodeAt(0)]);
+        }
+
+        this.setHeader("ECO", this.eco);
+        const maxPos = this.length;
+        this._currentPosition = typeof state.currentPosition === "number"
+            ? Math.max(0, Math.min(maxPos, state.currentPosition))
+            : maxPos;
+        this._xor = state.flipped ? 7 : 56;
+        this.scheduledMove = null;
+        this.unselectSquare();
+        this.showFigures();
+        return true;
     }
 
     render() {

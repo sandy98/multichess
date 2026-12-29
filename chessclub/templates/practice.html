@@ -65,7 +65,7 @@
                 </div>
             </div>
 
-            <div id="practice-banner" class="practice-banner" role="status" hidden></div>
+            <div id="practice-banner" class="practice-banner is-empty" role="status" aria-live="polite"></div>
 
             <textarea id="practice-pgn" class="practice-pgn" readonly aria-label="PGN"></textarea>
 
@@ -75,6 +75,8 @@
                 <button type="button" class="btn btn-sm" id="btn-next" title="{{ t.practice_next }}">&rsaquo;</button>
                 <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
             </div>
+
+            <button type="button" class="btn btn-accent btn-sm" id="btn-undo" disabled>&#8617; {{ t.practice_undo }}</button>
 
             <div class="practice-actions-row">
                 <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>

@@ -26,6 +26,7 @@ function initPracticeRoom() {
     const themesSelect = document.getElementById('cbo-themes');
     const fenForm = document.getElementById('fen-form');
     const fenInput = document.getElementById('fen-input');
+    const btnUndo = document.getElementById('btn-undo');
 
     // Stockfish controls
     const chkStockfish = document.getElementById('chk-stockfish');
@@ -54,13 +55,19 @@ function initPracticeRoom() {
         board.setAttribute('square-size', String(sq));
     };
 
-    const showBanner = (text) => {
+    const showBanner = (text, { flash = true } = {}) => {
+        bannerEl.classList.remove('is-flashing');
         if (!text) {
-            bannerEl.hidden = true;
             bannerEl.textContent = '';
+            bannerEl.classList.add('is-empty');
         } else {
             bannerEl.textContent = text;
-            bannerEl.hidden = false;
+            bannerEl.classList.remove('is-empty');
+            if (flash) {
+                // Trigger reflow so the flash animation replays cleanly
+                void bannerEl.offsetWidth;
+                bannerEl.classList.add('is-flashing');
+            }
         }
     };
 
@@ -82,6 +89,10 @@ function initPracticeRoom() {
             ecoEl.hidden = false;
         } else {
             ecoEl.hidden = true;
+        }
+
+        if (btnUndo) {
+            btnUndo.disabled = board.length <= 0;
         }
     };
 
@@ -123,7 +134,33 @@ function initPracticeRoom() {
         }
     };
 
-    const applyStockfishMode = () => {
+    const STATE_KEY = 'chessclub_practice_state';
+
+    const saveState = () => {
+        try {
+            const gameState = board.exportState();
+            if (!gameState) return;
+            const payload = {
+                game: gameState,
+                vsStockfish: isVsStockfish(),
+                sfLevel: sfLevelSelect.value,
+                sfColor: sfColorSelect.value,
+                selectedPreset: fensSelect.value,
+            };
+            sessionStorage.setItem(STATE_KEY, JSON.stringify(payload));
+        } catch (_) {}
+    };
+
+    const loadSavedState = () => {
+        try {
+            const raw = sessionStorage.getItem(STATE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return null;
+        }
+    };
+
+    const applyStockfishMode = ({ preserveFlip = false } = {}) => {
         const enabled = isVsStockfish();
         sfLevelSelect.disabled = !enabled;
         sfColorSelect.disabled = !enabled;
@@ -136,14 +173,16 @@ function initPracticeRoom() {
             const human = getHumanColor();
             board.mode = 'PLAY';
             board.humanPlayer = human;
-            board.flipped = human === 'b';
+            if (!preserveFlip) board.flipped = human === 'b';
             applyPlayerHeaders();
             syncUI();
+            saveState();
             maybeTriggerStockfish();
         } else {
             board.mode = 'ANALYSIS';
             applyPlayerHeaders();
             syncUI();
+            saveState();
         }
     };
 
@@ -187,7 +226,24 @@ function initPracticeRoom() {
         computeSquareSize();
         loadingEl.style.display = 'none';
         board.style.display = 'flex';
-        applyStockfishMode();
+
+        const saved = loadSavedState();
+        if (saved && saved.game) {
+            board.importState(saved.game);
+            if (saved.selectedPreset) {
+                const match = Array.from(fensSelect.options).find((o) => o.value === saved.selectedPreset);
+                if (match) fensSelect.value = saved.selectedPreset;
+            }
+            if (saved.sfLevel) sfLevelSelect.value = saved.sfLevel;
+            if (saved.sfColor) sfColorSelect.value = saved.sfColor;
+            chkStockfish.checked = Boolean(saved.vsStockfish);
+            applyStockfishMode({ preserveFlip: true });
+            if (board.defined) {
+                showBanner(board.status || board.result, { flash: false });
+            }
+        } else {
+            applyStockfishMode();
+        }
     };
 
     let readyDone = false;
@@ -205,6 +261,7 @@ function initPracticeRoom() {
 
     board.addEventListener('move', (ev) => {
         syncUI();
+        saveState();
         if (ev.detail && ev.detail.defined) {
             stockfish.stop();
             setThinking(false);
@@ -217,19 +274,22 @@ function initPracticeRoom() {
 
     board.addEventListener('positionchange', () => {
         syncUI();
+        saveState();
     });
 
     board.addEventListener('resign', (ev) => {
         stockfish.stop();
         setThinking(false);
         syncUI();
+        saveState();
         const who = ev.detail && ev.detail.player === 'w' ? labels.whiteResigned : labels.blackResigned;
         showBanner(`${who} (${board.result})`);
     });
 
     // Stockfish toggle & selectors
-    chkStockfish.addEventListener('change', applyStockfishMode);
-    sfColorSelect.addEventListener('change', applyStockfishMode);
+    chkStockfish.addEventListener('change', () => applyStockfishMode());
+    sfLevelSelect.addEventListener('change', saveState);
+    sfColorSelect.addEventListener('change', () => applyStockfishMode());
 
     // Navigation buttons
     document.getElementById('btn-first').addEventListener('click', () => board.goFirst());
@@ -238,7 +298,30 @@ function initPracticeRoom() {
     document.getElementById('btn-last').addEventListener('click', () => board.goLast());
 
     // Board action buttons
-    document.getElementById('btn-flip').addEventListener('click', () => board.flip());
+    const doUndo = () => {
+        if (board.length <= 0) return;
+        stockfish.stop();
+        setThinking(false);
+
+        let plies = 1;
+        if (isVsStockfish() && board.activeColor === getHumanColor() && board.length >= 2) {
+            // Undo both Stockfish's reply and the human's previous move
+            plies = 2;
+        }
+        if (board.undo(plies)) {
+            showBanner('');
+            syncUI();
+            if (isVsStockfish() && board.activeColor !== getHumanColor()) {
+                maybeTriggerStockfish();
+            }
+        }
+    };
+
+    if (btnUndo) btnUndo.addEventListener('click', doUndo);
+    document.getElementById('btn-flip').addEventListener('click', () => {
+        board.flip();
+        saveState();
+    });
     document.getElementById('btn-resign').addEventListener('click', () => {
         if (!board.defined) {
             const resigning = isVsStockfish() ? getHumanColor() : board.activeColor;
@@ -253,6 +336,7 @@ function initPracticeRoom() {
         applyPlayerHeaders();
         showBanner('');
         syncUI();
+        saveState();
         maybeTriggerStockfish();
     });
     document.getElementById('btn-promotion').addEventListener('click', () => board.choosePromotion());
@@ -266,6 +350,7 @@ function initPracticeRoom() {
         applyPlayerHeaders();
         showBanner('');
         syncUI();
+        saveState();
         maybeTriggerStockfish();
     });
 
@@ -302,6 +387,7 @@ function initPracticeRoom() {
         applyPlayerHeaders();
         showBanner('');
         syncUI();
+        saveState();
         maybeTriggerStockfish();
     });
 
@@ -309,7 +395,10 @@ function initPracticeRoom() {
     window.addEventListener('keydown', (ev) => {
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (ev.key === 'ArrowLeft') {
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+            ev.preventDefault();
+            doUndo();
+        } else if (ev.key === 'ArrowLeft') {
             ev.preventDefault();
             board.goPrev();
         } else if (ev.key === 'ArrowRight') {
@@ -325,7 +414,10 @@ function initPracticeRoom() {
     });
 
     window.addEventListener('resize', computeSquareSize);
-    window.addEventListener('beforeunload', () => stockfish.terminate());
+    window.addEventListener('beforeunload', () => {
+        saveState();
+        stockfish.terminate();
+    });
 }
 
 if (document.readyState === 'loading') {

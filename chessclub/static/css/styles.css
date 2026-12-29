@@ -360,6 +360,11 @@ select:focus {
     text-decoration: none;
 }
 
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 .btn-accent {
     background: var(--oxi-accent);
     color: #fffdf8;
@@ -629,16 +634,39 @@ footer.oxi-footer {
 }
 
 .practice-banner {
-    padding: 0.6rem 0.85rem;
+    display: flex;
+    align-items: center;
+    min-height: 2.55rem;
+    padding: 0.5rem 0.85rem;
     border-radius: 6px;
     font-weight: 600;
-    border-left: 4px solid var(--oxi-primary);
+    border: 2px solid var(--oxi-primary);
+    border-left-width: 4px;
     background: var(--oxi-badge-bg);
     color: var(--oxi-badge-text);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.practice-banner[hidden] {
-    display: none;
+.practice-banner.is-empty {
+    background: transparent;
+    border-color: transparent;
+    color: transparent;
+    user-select: none;
+}
+
+@keyframes practice-banner-flash {
+    0%, 100% {
+        border-color: var(--oxi-primary);
+        box-shadow: 0 0 0 0 rgba(199, 154, 75, 0);
+    }
+    50% {
+        border-color: var(--oxi-danger);
+        box-shadow: 0 0 0 4px var(--oxi-focus-ring);
+    }
+}
+
+.practice-banner.is-flashing {
+    animation: practice-banner-flash 0.65s ease-in-out 3;
 }
 
 .practice-pgn {
