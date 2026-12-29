@@ -1,5 +1,5 @@
 // Lightweight PWA Service Worker for chessclub
-const CACHE_NAME = 'chessclub-v1';
+const CACHE_NAME = 'chessclub-v2';
 const OFFLINE_URL = '/offline.html';
 const SHELL_ASSETS = [
   '/',
@@ -32,6 +32,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   event.respondWith(
     fetch(req)
       .then((response) => {
