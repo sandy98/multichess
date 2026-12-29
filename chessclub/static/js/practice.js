@@ -13,9 +13,11 @@ function initPracticeRoom() {
     const board = document.getElementById('practice-board');
     if (!root || !board) return;
 
-    // Preload Stockfish worker right on page start
+    // Preload Stockfish workers right on page start (opponent + dedicated hint worker)
     const stockfish = new StockfishClient('/js/stockfish.js');
     stockfish.init().catch((err) => console.error('Stockfish init failed:', err));
+    const hintEngine = new StockfishClient('/js/stockfish.js');
+    hintEngine.init().catch((err) => console.error('Stockfish hint init failed:', err));
 
     const loadingEl = document.getElementById('practice-loading');
     const pgnEl = document.getElementById('practice-pgn');
@@ -27,6 +29,13 @@ function initPracticeRoom() {
     const fenForm = document.getElementById('fen-form');
     const fenInput = document.getElementById('fen-input');
     const btnUndo = document.getElementById('btn-undo');
+    const btnAskSf = document.getElementById('btn-ask-sf');
+    const hintDialog = document.getElementById('sf-hint-dialog');
+    const hintSanEl = document.getElementById('sf-hint-san');
+    const hintYesBtn = document.getElementById('sf-hint-yes');
+    const hintNoBtn = document.getElementById('sf-hint-no');
+    let hintBusy = false;
+    let pendingHintUci = null;
 
     // Stockfish controls
     const chkStockfish = document.getElementById('chk-stockfish');
@@ -86,6 +95,9 @@ function initPracticeRoom() {
 
         if (btnUndo) {
             btnUndo.disabled = board.length <= 0;
+        }
+        if (btnAskSf) {
+            btnAskSf.disabled = hintBusy || board.defined;
         }
     };
 
@@ -328,6 +340,44 @@ function initPracticeRoom() {
     };
 
     if (btnUndo) btnUndo.addEventListener('click', doUndo);
+
+    if (btnAskSf && hintDialog) {
+        btnAskSf.addEventListener('click', async () => {
+            if (hintBusy || board.defined) return;
+            board.goLast();
+            hintBusy = true;
+            btnAskSf.disabled = true;
+            setThinking(true);
+            try {
+                const uci = await hintEngine.bestMove(board.fen, Math.max(getMoveTime(), 400));
+                if (!uci || board.defined) return;
+                pendingHintUci = uci;
+                hintSanEl.textContent = board.uciToSan(uci);
+                hintDialog.showModal();
+            } catch (err) {
+                console.error('Stockfish hint error:', err);
+            } finally {
+                hintBusy = false;
+                setThinking(false);
+                syncUI();
+            }
+        });
+
+        hintYesBtn.addEventListener('click', async () => {
+            const uci = pendingHintUci;
+            pendingHintUci = null;
+            hintDialog.close();
+            if (uci && !board.defined) {
+                await board.move(uci);
+            }
+        });
+
+        hintNoBtn.addEventListener('click', () => {
+            pendingHintUci = null;
+            hintDialog.close();
+        });
+    }
+
     document.getElementById('btn-flip').addEventListener('click', () => {
         board.flip();
         saveState();
@@ -426,6 +476,7 @@ function initPracticeRoom() {
     window.addEventListener('beforeunload', () => {
         saveState();
         stockfish.terminate();
+        hintEngine.terminate();
     });
 }
 

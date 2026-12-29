@@ -32,6 +32,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "theme_dark": "Chessy Dark",
         # Footer
         "footer_tagline": "Online Chess Club",
+        "footer_powered_by": "Powered by Oxi",
         # Home
         "home_title": "Home",
         "home_welcome": "Welcome to {clubname}!",
@@ -85,6 +86,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "practice_sf_white": "White",
         "practice_sf_black": "Black",
         "practice_sf_thinking": "Stockfish thinking…",
+        "practice_ask_sf": "Ask Stockfish",
+        "practice_sf_suggests": "Stockfish suggests:",
+        "practice_sf_shall_play": "Shall I play it?",
+        "practice_yes": "Yes",
+        "practice_no": "No",
         "library_title": "Library",
         "library_heading": "Game Library",
         "library_desc": "Browse classic tournament collections, master games in PGN format, and opening lines.",
@@ -157,6 +163,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "theme_dark": "Ajedrez Oscuro",
         # Footer
         "footer_tagline": "Club de Ajedrez en Línea",
+        "footer_powered_by": "Impulsado por Oxi",
         # Home
         "home_title": "Inicio",
         "home_welcome": "¡Bienvenido a {clubname}!",
@@ -210,6 +217,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "practice_sf_white": "Blancas",
         "practice_sf_black": "Negras",
         "practice_sf_thinking": "Stockfish pensando…",
+        "practice_ask_sf": "Consultar a Stockfish",
+        "practice_sf_suggests": "Stockfish sugiere:",
+        "practice_sf_shall_play": "¿La juego?",
+        "practice_yes": "Sí",
+        "practice_no": "No",
         "library_title": "Biblioteca",
         "library_heading": "Biblioteca de Partidas",
         "library_desc": "Explorá colecciones de torneos clásicos, partidas magistrales en PGN y líneas de apertura.",
@@ -282,6 +294,7 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "theme_dark": "Scacchi Scuro",
         # Footer
         "footer_tagline": "Circolo di Scacchi Online",
+        "footer_powered_by": "Basato su Oxi",
         # Home
         "home_title": "Home",
         "home_welcome": "Benvenuto su {clubname}!",
@@ -335,6 +348,11 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "practice_sf_white": "Bianco",
         "practice_sf_black": "Nero",
         "practice_sf_thinking": "Stockfish sta pensando…",
+        "practice_ask_sf": "Chiedi a Stockfish",
+        "practice_sf_suggests": "Stockfish suggerisce:",
+        "practice_sf_shall_play": "La gioco?",
+        "practice_yes": "Sì",
+        "practice_no": "No",
         "library_title": "Biblioteca",
         "library_heading": "Biblioteca delle Partite",
         "library_desc": "Sfoglia raccolte di tornei classici, partite di maestri in formato PGN e linee d'apertura.",

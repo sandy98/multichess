@@ -541,6 +541,23 @@ class ChessBoard extends HTMLElement {
         return true;
     }
 
+    uciToSan(uci) {
+        if (!this._game || !uci) return uci || "";
+        const tmp = chessModule.ccall("init_game", "number", ["string"], [this.fen]);
+        if (!tmp) return uci;
+        let san = uci;
+        try {
+            const ok = chessModule.ccall("move", "number", ["number", "string"], [tmp, uci]);
+            if (ok) {
+                const pos = chessModule._game_position(tmp, 1);
+                san = chessModule.ccall("san_from_pos", "string", ["number"], [pos]) || uci;
+            }
+        } finally {
+            chessModule._free_game(tmp);
+        }
+        return san;
+    }
+
     render() {
         this.shadowRoot.innerHTML = `${base_style}${board_style}${board_template}`;
     }

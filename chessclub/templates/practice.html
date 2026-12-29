@@ -76,7 +76,10 @@
                 <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
             </div>
 
-            <button type="button" class="btn btn-accent btn-sm" id="btn-undo" disabled>&#8617; {{ t.practice_undo }}</button>
+            <div class="practice-actions-row">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-undo" disabled>&#8617; {{ t.practice_undo }}</button>
+                <button type="button" class="btn btn-sm" id="btn-ask-sf">&#9822; {{ t.practice_ask_sf }}</button>
+            </div>
 
             <div class="practice-actions-row">
                 <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>
@@ -102,5 +105,18 @@
             </form>
         </section>
     </div>
+
+    <dialog id="sf-hint-dialog" class="sf-hint-dialog">
+        <div class="sf-hint-header">
+            <img src="/img/knight-logo.png" alt="Stockfish" class="sf-hint-icon">
+            <h2>{{ t.practice_sf_suggests }}</h2>
+        </div>
+        <div class="sf-hint-move" id="sf-hint-san"></div>
+        <p class="sf-hint-prompt">{{ t.practice_sf_shall_play }}</p>
+        <div class="sf-hint-actions">
+            <button type="button" class="btn btn-accent" id="sf-hint-yes">{{ t.practice_yes }}</button>
+            <button type="button" class="btn btn-danger" id="sf-hint-no">{{ t.practice_no }}</button>
+        </div>
+    </dialog>
 </div>
 {#endblock #}
