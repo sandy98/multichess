@@ -4,6 +4,18 @@
  * divider, clickable plies, active-ply highlighting, and formatted game result.
  */
 
+const WHITE_FIGURINES = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘' };
+const BLACK_FIGURINES = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞' };
+
+export function sanToFigurine(san, isWhite = true) {
+    if (!san) return '';
+    const map = isWhite ? WHITE_FIGURINES : BLACK_FIGURINES;
+    // Replace leading piece letter (e.g. Nf3, Bb5+, Qh4#) and promotion piece (e.g. e8=Q, a1=N+)
+    return san
+        .replace(/^[KQRBN]/, (ch) => map[ch] || ch)
+        .replace(/=([KQRBN])/, (_, ch) => `=${map[ch] || ch}`);
+}
+
 export function formatResultSymbol(res) {
     if (res === '1/2-1/2') return '½ – ½';
     if (res === '1-0') return '1 – 0';
@@ -70,7 +82,9 @@ export function renderMovesColumns(container, { moves = [], currentPly = 0, resu
             const wBtn = document.createElement('button');
             wBtn.type = 'button';
             wBtn.className = 'lounge-move-btn';
-            wBtn.textContent = moves[wIdx] || '';
+            const wRaw = moves[wIdx] || '';
+            wBtn.textContent = sanToFigurine(wRaw, true);
+            wBtn.title = wRaw;
             if (currentPly === wPly) wBtn.classList.add('is-current');
             wBtn.addEventListener('click', () => onSelectPly && onSelectPly(wPly));
             row.appendChild(wBtn);
@@ -79,7 +93,9 @@ export function renderMovesColumns(container, { moves = [], currentPly = 0, resu
                 const bBtn = document.createElement('button');
                 bBtn.type = 'button';
                 bBtn.className = 'lounge-move-btn';
-                bBtn.textContent = moves[bIdx] || '';
+                const bRaw = moves[bIdx] || '';
+                bBtn.textContent = sanToFigurine(bRaw, false);
+                bBtn.title = bRaw;
                 if (currentPly === bPly) bBtn.classList.add('is-current');
                 bBtn.addEventListener('click', () => onSelectPly && onSelectPly(bPly));
                 row.appendChild(bBtn);
