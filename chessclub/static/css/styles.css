@@ -962,6 +962,24 @@ dialog.library-dialog::backdrop {
     }
 }
 
+@media (max-width: 959px) {
+    .practice-layout {
+        gap: 0.65rem;
+    }
+
+    .practice-board-wrap {
+        padding: 0.5rem;
+    }
+
+    .practice-panel {
+        padding: 0.9rem 1rem;
+    }
+
+    .practice-panel > .practice-nav-row {
+        order: -1;
+    }
+}
+
 @media (min-width: 960px) {
     .practice-layout {
         grid-template-columns: auto minmax(380px, 1fr);
