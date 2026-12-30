@@ -1429,6 +1429,9 @@ dialog.library-dialog::backdrop {
 }
 
 .lounge-move-btn {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
     background: transparent;
     border: none;
     border-radius: 4px;
@@ -1441,6 +1444,18 @@ dialog.library-dialog::backdrop {
     cursor: pointer;
 }
 
+@media (max-width: 520px) {
+    .moves-two-col {
+        grid-template-columns: 1fr;
+        gap: 0.14rem;
+    }
+
+    .moves-col + .moves-col {
+        border-left: none;
+        padding-left: 0;
+    }
+}
+
 .lounge-move-btn:hover {
     background: var(--oxi-badge-bg);
 }
@@ -1449,6 +1464,16 @@ dialog.library-dialog::backdrop {
     background: var(--oxi-banner-bg);
     color: var(--oxi-banner-text);
     font-weight: 800;
+}
+
+.move-fig {
+    display: inline-block;
+    font-family: "DejaVu Sans", "Noto Sans Symbols 2", "Segoe UI Symbol", "Apple Symbols", sans-serif;
+    font-size: 1.42em;
+    font-weight: 400;
+    line-height: 0.9;
+    vertical-align: -0.08em;
+    margin-right: 0.04em;
 }
 
 .lounge-move-result {

@@ -16,6 +16,30 @@ export function sanToFigurine(san, isWhite = true) {
         .replace(/=([KQRBN])/, (_, ch) => `=${map[ch] || ch}`);
 }
 
+export function appendFigurineSan(el, san, isWhite = true) {
+    el.textContent = '';
+    if (!san) return;
+    const map = isWhite ? WHITE_FIGURINES : BLACK_FIGURINES;
+    const formatted = sanToFigurine(san, isWhite);
+    const figSet = new Set(Object.values(map));
+    let buf = '';
+    for (const ch of formatted) {
+        if (figSet.has(ch)) {
+            if (buf) {
+                el.appendChild(document.createTextNode(buf));
+                buf = '';
+            }
+            const span = document.createElement('span');
+            span.className = 'move-fig';
+            span.textContent = ch;
+            el.appendChild(span);
+        } else {
+            buf += ch;
+        }
+    }
+    if (buf) el.appendChild(document.createTextNode(buf));
+}
+
 export function formatResultSymbol(res) {
     if (res === '1/2-1/2') return '½ – ½';
     if (res === '1-0') return '1 – 0';
@@ -83,7 +107,7 @@ export function renderMovesColumns(container, { moves = [], currentPly = 0, resu
             wBtn.type = 'button';
             wBtn.className = 'lounge-move-btn';
             const wRaw = moves[wIdx] || '';
-            wBtn.textContent = sanToFigurine(wRaw, true);
+            appendFigurineSan(wBtn, wRaw, true);
             wBtn.title = wRaw;
             if (currentPly === wPly) wBtn.classList.add('is-current');
             wBtn.addEventListener('click', () => onSelectPly && onSelectPly(wPly));
@@ -94,7 +118,7 @@ export function renderMovesColumns(container, { moves = [], currentPly = 0, resu
                 bBtn.type = 'button';
                 bBtn.className = 'lounge-move-btn';
                 const bRaw = moves[bIdx] || '';
-                bBtn.textContent = sanToFigurine(bRaw, false);
+                appendFigurineSan(bBtn, bRaw, false);
                 bBtn.title = bRaw;
                 if (currentPly === bPly) bBtn.classList.add('is-current');
                 bBtn.addEventListener('click', () => onSelectPly && onSelectPly(bPly));
