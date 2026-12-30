@@ -8,10 +8,12 @@ import time
 from pathlib import Path
 
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
+from lounge import LoungeManager, make_saved_game_model
 from oxi.auth_backends import hash_password, verify_password
 from oxi.model import Field, OxiDB, OxiModel
 from oxi.oxiapp import OxiApp
 from oxi.static import static_app
+from oxi.tina.websocket import WebSocket, WSDisconnection
 
 BASE_DIR = Path(__file__).resolve().parent
 GAMES_DIR = BASE_DIR.parent / "games"
@@ -45,6 +47,10 @@ class User(OxiModel):
     password_hash: str = Field(required=True, show_in_list=False, editable=False)
 
 
+SavedGame = make_saved_game_model(db)
+lounge_manager = LoungeManager(SavedGame)
+
+
 _db_ready = False
 
 
@@ -53,6 +59,7 @@ async def _ensure_db() -> None:
     if _db_ready:
         return
     await User.create_table()
+    await SavedGame.create_table()
     if await User.count() == 0:
         await User.create(
             fullname="Lonely User",
@@ -74,6 +81,12 @@ async def _ensure_db() -> None:
 @app.on_startup
 async def _startup() -> None:
     await _ensure_db()
+    lounge_manager.start_background_tasks()
+
+
+@app.on_shutdown
+async def _shutdown() -> None:
+    await lounge_manager.stop_background_tasks()
 
 
 # ---------------------------------------------------------------------------
@@ -253,7 +266,53 @@ async def library_pgn_file(filename: str):
 
 @app.get("/lounge")
 async def lounge():
-    return await _render_page("lounge.html")
+    table_param = str(app.form.get("table", "") or "").strip()
+    return await _render_page("lounge.html", initial_table_id=html.escape(table_param))
+
+
+@app.get("/api/lounge/games", content_type="application/json; charset=utf-8")
+async def lounge_games_list():
+    await _ensure_db()
+    games = await lounge_manager.list_recent_games(limit=30)
+    return json.dumps(games, ensure_ascii=False).encode("utf-8")
+
+
+@app.get("/api/lounge/games/<game_id:int>", content_type="application/json; charset=utf-8")
+async def lounge_game_detail(game_id: int):
+    await _ensure_db()
+    game = await lounge_manager.get_saved_game(game_id)
+    if game is None:
+        return json.dumps({"error": "not_found"}).encode("utf-8")
+    return json.dumps(game, ensure_ascii=False).encode("utf-8")
+
+
+@app.websocket("/ws/lounge")
+async def ws_lounge(ws: WebSocket):
+    await _ensure_db()
+    await ws.accept()
+    lang = _current_lang()
+    logged_user, session_user = await _resolve_session_user(lang)
+    if logged_user:
+        player_key = f"user:{logged_user['id']}"
+    else:
+        player_key = f"guest:{session_user['guest_num']}"
+
+    conn = await lounge_manager.connect(
+        ws=ws,
+        player_key=player_key,
+        name=str(session_user["fullname"]),
+        nickname=str(session_user["nickname"]),
+        is_guest=bool(session_user["is_guest"]),
+    )
+    try:
+        while True:
+            msg = await ws.receive_json()
+            if isinstance(msg, dict) and msg:
+                await lounge_manager.handle_message(conn, msg)
+    except WSDisconnection:
+        pass
+    finally:
+        await lounge_manager.disconnect(conn)
 
 
 @app.get("/contents")

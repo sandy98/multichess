@@ -1084,6 +1084,19 @@ class ChessBoard extends HTMLElement {
         this.dispatchEvent(eventResign);
         return true;
     }
+
+    forfeitOnTime(colour) {
+        if (this.defined) return false;
+        if (colour === 'w' || colour === 'b') {
+            chessModule._forfeit_on_time(this._game, colour.charCodeAt(0));
+        } else {
+            throw new Error(`Invalid colour: ${colour}. Valid values are 'w' and 'b'.`);
+        }
+        this.updateTurnIndicator();
+        const eventTimeout = new CustomEvent('timeout', {detail: {player: colour}});
+        this.dispatchEvent(eventTimeout);
+        return true;
+    }
     selectSquare(sq) {
         if (sq) {
             this._selectedSquare = sq;
@@ -1307,7 +1320,7 @@ class ChessBoard extends HTMLElement {
         const activeColor = this.activeColor;
         const bMoved = chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
         if (!!bMoved) {
-            this._currentPosition += 1;
+            this._currentPosition = this.length;
             this.setHeader("ECO", this.eco);
             let evObject = {detail: {status: this.status, moveString: san, 
                 defined: this.defined, player: activeColor, nextTurn: this.activeColor}, 

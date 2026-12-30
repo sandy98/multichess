@@ -959,3 +959,320 @@ dialog.library-dialog::backdrop {
     }
 }
 
+/* Play Lounge */
+.lounge-muted {
+    color: var(--oxi-muted);
+    font-size: 0.92rem;
+    margin-top: 0;
+}
+
+.lounge-empty {
+    color: var(--oxi-muted);
+    font-size: 0.9rem;
+    margin: 0.35rem 0;
+    font-style: italic;
+}
+
+.lounge-status-pill.is-live {
+    background: #e6f4ea;
+    color: #1e5c31;
+}
+
+.lounge-status-pill.is-warn {
+    background: #fef7e0;
+    color: #8a4f08;
+}
+
+:root[data-theme="chessy-dark"] .lounge-status-pill.is-live {
+    background: #1d3325;
+    color: #a3dfb5;
+}
+
+:root[data-theme="chessy-dark"] .lounge-status-pill.is-warn {
+    background: #382a14;
+    color: #f6cf7d;
+}
+
+.lounge-toast {
+    padding: 0.6rem 0.95rem;
+    margin-bottom: 1rem;
+    border-radius: 6px;
+    border-left: 4px solid var(--oxi-primary);
+    background: var(--oxi-badge-bg);
+    color: var(--oxi-badge-text);
+    font-weight: 600;
+}
+
+.lounge-lobby-top,
+.lounge-lobby-bottom {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.lounge-lobby-top > .card,
+.lounge-lobby-bottom > .card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.lounge-create-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    margin-top: 0.5rem;
+}
+
+.lounge-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.65rem;
+}
+
+.lounge-card-head h2 {
+    margin: 0;
+}
+
+.lounge-tables-list,
+.lounge-recent-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    max-height: 22rem;
+    overflow-y: auto;
+}
+
+.lounge-table-row,
+.lounge-recent-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--oxi-border);
+    background: var(--oxi-table-head);
+}
+
+.lounge-table-row.is-waiting {
+    border-left: 4px solid var(--oxi-accent);
+}
+
+.lounge-table-row.is-playing {
+    border-left: 4px solid var(--oxi-primary);
+}
+
+.lounge-table-row-info,
+.lounge-recent-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.lounge-table-row-title,
+.lounge-recent-match {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--oxi-text);
+}
+
+.lounge-table-row-badges,
+.lounge-recent-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.lounge-row-meta {
+    font-size: 0.82rem;
+    color: var(--oxi-muted);
+    font-weight: 600;
+}
+
+.lounge-pill-waiting {
+    background: #e6f4ea;
+    color: #1e5c31;
+}
+
+:root[data-theme="chessy-dark"] .lounge-pill-waiting {
+    background: #1d3325;
+    color: #a3dfb5;
+}
+
+/* Live Board Column & Player Bars / Clocks */
+.lounge-board-col {
+    gap: 0.5rem;
+}
+
+.lounge-player-bar {
+    width: 100%;
+    max-width: 512px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.75rem;
+    border-radius: 8px;
+    background: var(--oxi-table-head);
+    border: 1px solid var(--oxi-border);
+}
+
+.lounge-player-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.lounge-piece-dot {
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.lounge-player-name {
+    font-weight: 700;
+    font-size: 0.96rem;
+    color: var(--oxi-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lounge-clock {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.2rem;
+    font-weight: 800;
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    background: var(--oxi-input-bg);
+    color: var(--oxi-muted);
+    border: 1px solid var(--oxi-border);
+    min-width: 4.9rem;
+    text-align: center;
+    letter-spacing: 0.03em;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.lounge-clock.is-active {
+    background: var(--oxi-primary);
+    color: var(--oxi-primary-text);
+    border-color: var(--oxi-primary-dark);
+}
+
+.lounge-clock.is-low {
+    background: var(--oxi-danger);
+    color: #fffdf8;
+    border-color: var(--oxi-danger-dark);
+}
+
+/* Offers & PGN */
+.lounge-offer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid var(--oxi-accent);
+    background: var(--oxi-table-head);
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.lounge-pgn {
+    min-height: 7.5rem;
+}
+
+/* Chat */
+.lounge-table-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--oxi-border);
+}
+
+.lounge-table-chat h3 {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.lounge-chat-log {
+    flex: 1 1 auto;
+    min-height: 11rem;
+    max-height: 16rem;
+    overflow-y: auto;
+    padding: 0.55rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid var(--oxi-input-border);
+    background: var(--oxi-input-bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 0.55rem;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.lounge-chat-log-sm {
+    min-height: 6.5rem;
+    max-height: 9.5rem;
+    margin-bottom: 0;
+}
+
+.lounge-chat-item {
+    font-size: 0.88rem;
+    line-height: 1.38;
+    word-break: break-word;
+}
+
+.lounge-chat-meta {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin-right: 0.4rem;
+}
+
+.lounge-chat-time {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.74rem;
+    color: var(--oxi-muted);
+}
+
+.lounge-chat-author {
+    color: var(--oxi-primary);
+}
+
+.lounge-chat-form {
+    display: flex;
+    gap: 0.45rem;
+    align-items: stretch;
+}
+
+.lounge-chat-form input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.9rem;
+}
+
+@media (min-width: 820px) {
+    .lounge-lobby-top {
+        grid-template-columns: minmax(280px, 340px) 1fr;
+    }
+
+    .lounge-lobby-bottom {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+
