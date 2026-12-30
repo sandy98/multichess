@@ -1,5 +1,5 @@
 import { StockfishClient } from '/js/sf-worker.js';
-import { bindMovesPgnTabs, renderMovesColumns } from '/js/moves-view.js';
+import { appendFigurineSan, bindMovesPgnTabs, renderMovesColumns } from '/js/moves-view.js';
 
 const toTitle = (str) =>
     str
@@ -40,6 +40,7 @@ function initPracticeRoom() {
     const btnUndo = document.getElementById('btn-undo');
     const btnAskSf = document.getElementById('btn-ask-sf');
     const hintDialog = document.getElementById('sf-hint-dialog');
+    const hintHeadingEl = document.getElementById('sf-hint-heading');
     const hintSanEl = document.getElementById('sf-hint-san');
     const hintYesBtn = document.getElementById('sf-hint-yes');
     const hintNoBtn = document.getElementById('sf-hint-no');
@@ -59,8 +60,30 @@ function initPracticeRoom() {
         blackToMove: root.dataset.blackToMove || 'Black to move',
         whiteResigned: root.dataset.whiteResigned || 'White resigned',
         blackResigned: root.dataset.blackResigned || 'Black resigned',
+        sfSuggests: root.dataset.sfSuggests || 'Stockfish suggests:',
+        sfEvalSuggests: root.dataset.sfEvalSuggests || 'Stockfish says the position is {eval} and suggests:',
         noMoves: root.dataset.noMoves || 'No moves yet.',
         copied: root.dataset.copied || 'Copied!',
+    };
+
+    const formatEvalBadge = (evalInfo) => {
+        if (!evalInfo) return '';
+        if (evalInfo.type === 'mate') {
+            const n = evalInfo.value;
+            if (n > 0) return `+- (+M${n})`;
+            if (n < 0) return `-+ (-M${Math.abs(n)})`;
+            return '= (M0)';
+        }
+        const pawns = evalInfo.value / 100;
+        let sym = '=';
+        if (pawns >= 2.0) sym = '+-';
+        else if (pawns >= 0.8) sym = '±';
+        else if (pawns >= 0.3) sym = '⩲';
+        else if (pawns <= -2.0) sym = '-+';
+        else if (pawns <= -0.8) sym = '∓';
+        else if (pawns <= -0.3) sym = '⩱';
+        const sign = pawns > 0 ? '+' : '';
+        return `${sym} (${sign}${pawns.toFixed(2)})`;
     };
 
     const isVsStockfish = () => Boolean(chkStockfish && chkStockfish.checked);
@@ -379,10 +402,17 @@ function initPracticeRoom() {
             btnAskSf.disabled = true;
             setThinking(true);
             try {
-                const uci = await hintEngine.bestMove(board.fen, Math.max(getMoveTime(), 400));
-                if (!uci || board.defined) return;
-                pendingHintUci = uci;
-                hintSanEl.textContent = board.uciToSan(uci);
+                const analysis = await hintEngine.analyze(board.fen, Math.max(getMoveTime(), 400));
+                if (!analysis || !analysis.move || board.defined) return;
+                pendingHintUci = analysis.move;
+                const evalText = formatEvalBadge(analysis.eval);
+                if (hintHeadingEl) {
+                    hintHeadingEl.textContent = evalText
+                        ? labels.sfEvalSuggests.replace('{eval}', evalText)
+                        : labels.sfSuggests;
+                }
+                const san = board.uciToSan(analysis.move);
+                appendFigurineSan(hintSanEl, san, board.activeColor === 'w');
                 hintDialog.showModal();
             } catch (err) {
                 console.error('Stockfish hint error:', err);

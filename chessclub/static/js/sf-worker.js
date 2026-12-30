@@ -52,6 +52,17 @@ export class StockfishClient {
                     return;
                 }
 
+                if (line.startsWith('info ') && line.includes(' score ')) {
+                    const m = line.match(/\bscore\s+(cp|mate)\s+(-?\d+)/);
+                    if (m && this._pending) {
+                        this._pending.lastScore = {
+                            type: m[1],
+                            value: parseInt(m[2], 10),
+                        };
+                    }
+                    return;
+                }
+
                 if (line.startsWith('bestmove')) {
                     const parts = line.split(/\s+/);
                     let uciMove = parts[1] || '';
@@ -63,9 +74,9 @@ export class StockfishClient {
                     }
 
                     if (this._pending) {
-                        const { resolve: res } = this._pending;
+                        const { resolve: res, lastScore } = this._pending;
                         this._pending = null;
-                        res(uciMove);
+                        res({ move: uciMove, score: lastScore || null });
                     }
                 }
             };
@@ -88,23 +99,38 @@ export class StockfishClient {
         }
     }
 
-    async bestMove(fen, movetimeMs = 300) {
+    async analyze(fen, movetimeMs = 300) {
         await this.init();
         this.stop();
         const myId = ++this._requestId;
+        const sideToMove = (fen && fen.split(/\s+/)[1]) || 'w';
 
         return new Promise((resolve, reject) => {
             this._pending = {
                 id: myId,
-                resolve: (move) => {
-                    if (myId === this._requestId) resolve(move);
-                    else resolve(null);
+                lastScore: null,
+                resolve: (result) => {
+                    if (myId !== this._requestId || !result) {
+                        resolve(null);
+                        return;
+                    }
+                    // Normalize score to White's perspective (+ White better, - Black better)
+                    let evalInfo = result.score;
+                    if (evalInfo && sideToMove === 'b') {
+                        evalInfo = { type: evalInfo.type, value: -evalInfo.value };
+                    }
+                    resolve({ move: result.move, eval: evalInfo });
                 },
                 reject,
             };
             this._worker.postMessage(`position fen ${fen}`);
             this._worker.postMessage(`go movetime ${movetimeMs}`);
         });
+    }
+
+    async bestMove(fen, movetimeMs = 300) {
+        const res = await this.analyze(fen, movetimeMs);
+        return res ? res.move : null;
     }
 
     terminate() {

@@ -491,10 +491,10 @@ h1, h2, h3 {
 }
 
 h1 {
-    font-family: "Playfair Display", Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
-    font-size: clamp(1.65rem, 4.5vw, 2.45rem);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-family: "Chewy", Georgia, "Palatino Linotype", serif;
+    font-size: clamp(1.85rem, 5vw, 2.7rem);
+    font-weight: 400;
+    letter-spacing: 0.02em;
 }
 
 code {
@@ -1380,6 +1380,7 @@ dialog.library-dialog::backdrop {
 }
 
 .lounge-moves-box {
+    position: relative;
     flex: 1 1 auto;
     min-height: 9.5rem;
     max-height: 14rem;

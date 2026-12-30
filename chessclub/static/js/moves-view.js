@@ -161,6 +161,13 @@ export function renderMovesColumns(container, { moves = [], currentPly = 0, resu
 
     const activeBtn = container.querySelector('.lounge-move-btn.is-current');
     if (activeBtn) {
-        activeBtn.scrollIntoView({ block: 'nearest' });
+        // Scroll only within the moves container so the outer page never jumps on mobile
+        const btnTop = activeBtn.offsetTop;
+        const btnBottom = btnTop + activeBtn.offsetHeight;
+        if (btnTop < container.scrollTop) {
+            container.scrollTop = btnTop;
+        } else if (btnBottom > container.scrollTop + container.clientHeight) {
+            container.scrollTop = btnBottom - container.clientHeight;
+        }
     }
 }
