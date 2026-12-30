@@ -1,5 +1,5 @@
 // Lightweight PWA Service Worker for chessclub
-const CACHE_NAME = 'chessclub-v2';
+const CACHE_NAME = 'chessclub-v3';
 const OFFLINE_URL = '/offline.html';
 const SHELL_ASSETS = [
   '/',
@@ -7,7 +7,7 @@ const SHELL_ASSETS = [
   '/css/styles.css',
   '/js/index.js',
   '/manifest.json',
-  '/img/app-icon.svg',
+  '/img/knight-logo.png',
   '/img/app-icon-192.png'
 ];
 

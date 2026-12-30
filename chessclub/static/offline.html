@@ -3,19 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#008080">
-    <title>Offline — chessclub</title>
-    <link rel="icon" type="image/svg+xml" href="/img/app-icon.svg">
+    <meta name="theme-color" content="#5c381e">
+    <title>Offline — 4Knights</title>
+    <link rel="icon" type="image/png" href="/img/knight-logo.png">
     <style>
         :root {
-            --oxi-primary: #008080;
-            --oxi-primary-dark: #006666;
-            --oxi-accent: #4682b4;
-            --oxi-bg: #f4f6f8;
-            --oxi-card: #ffffff;
-            --oxi-text: #1f2933;
-            --oxi-muted: #52606d;
-            --oxi-border: #d9e2ec;
+            --oxi-primary: #6b4226;
+            --oxi-primary-dark: #4e2f1a;
+            --oxi-accent: #2f6241;
+            --oxi-bg: #f6f1e7;
+            --oxi-card: #fffdf8;
+            --oxi-text: #231b14;
+            --oxi-muted: #665849;
+            --oxi-border: #ded2bc;
+            --chess-sq-light: #f0d9b5;
+            --chess-sq-dark: #b58863;
+            --chess-bg-check: rgba(181, 136, 99, 0.085);
         }
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
@@ -23,35 +26,51 @@
             padding: 0;
             min-height: 100vh;
             min-height: 100dvh;
-            background: var(--oxi-bg);
+            background-color: var(--oxi-bg);
+            background-image: conic-gradient(
+                var(--chess-bg-check) 90deg,
+                transparent 90deg 180deg,
+                var(--chess-bg-check) 180deg 270deg,
+                transparent 270deg
+            );
+            background-size: 56px 56px;
             color: var(--oxi-text);
             font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             display: flex;
             align-items: center;
             justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
         }
         .offline-card {
             width: min(92vw, 440px);
             background: var(--oxi-card);
             border: 1px solid var(--oxi-border);
             border-radius: 12px;
-            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 18px rgba(45, 29, 16, 0.1);
             padding: 2rem 1.5rem;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
         .offline-logo {
-            width: 72px;
-            height: 72px;
+            width: 76px;
+            height: 76px;
+            padding: 10px;
             border-radius: 16px;
-            object-fit: cover;
-            margin-bottom: 1rem;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+            background: var(--chess-sq-light);
+            border: 2px solid var(--chess-sq-dark);
+            object-fit: contain;
+            margin-bottom: 0.9rem;
+            box-shadow: 0 2px 10px rgba(45, 29, 16, 0.12);
+            -webkit-user-drag: none;
         }
         .offline-badge {
             display: inline-block;
             padding: 0.2rem 0.7rem;
             border-radius: 999px;
-            background: #e0f2f1;
+            background: #e7dcc6;
             color: var(--oxi-primary-dark);
             font-size: 0.8rem;
             font-weight: 700;
@@ -62,7 +81,7 @@
         h1 {
             margin: 0 0 0.5rem;
             font-size: 1.5rem;
-            color: var(--oxi-accent);
+            color: var(--oxi-primary);
         }
         p {
             margin: 0 0 1.4rem;
@@ -89,24 +108,23 @@
             cursor: pointer;
             text-decoration: none;
             background: var(--oxi-primary);
-            color: #ffffff;
+            color: #fffdf8;
         }
         .btn:hover { background: var(--oxi-primary-dark); }
         .btn-secondary {
-            background: #ffffff;
-            color: var(--oxi-accent);
-            border: 1px solid var(--oxi-border);
+            background: var(--oxi-accent);
+            color: #fffdf8;
         }
-        .btn-secondary:hover { background: #f0f4f8; }
+        .btn-secondary:hover { background: #234c31; }
     </style>
 </head>
 <body>
     <main class="offline-card">
-        <img class="offline-logo" src="/img/app-icon.svg" alt="chessclub Logo" onerror="this.style.display='none'">
+        <img class="offline-logo" src="/img/knight-logo.png" alt="4Knights Logo" onerror="this.style.display='none'">
         <div class="offline-badge">Offline</div>
         <h1>No internet connection</h1>
         <p>
-            This page is not available offline yet. Check your network connection and try again — chessclub will reload automatically once you're back online.
+            This page is not available offline yet. Check your network connection and try again — 4Knights will reload automatically once you're back online.
         </p>
         <div class="offline-actions">
             <button type="button" class="btn" onclick="window.location.reload()">Try Again</button>
