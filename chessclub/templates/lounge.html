@@ -41,6 +41,7 @@
      data-rematch-sent="{{ t.lounge_rematch_sent }}"
      data-rematch-incoming="{{ t.lounge_rematch_incoming }}"
      data-chat-empty="{{ t.lounge_chat_empty }}"
+     data-no-moves="{{ t.lounge_no_moves }}"
      data-no-recent-games="{{ t.lounge_no_recent_games }}"
      data-moves="{{ t.lounge_moves }}"
      data-open-practice="{{ t.library_open_practice }}"
@@ -63,7 +64,7 @@
     <div class="practice-header">
         <h1>&#9818; {{ t.lounge_heading }}</h1>
         <div class="actions">
-            <button type="button" class="btn btn-accent btn-sm" id="btn-back-lobby" hidden>&larr; {{ t.lounge_back_lobby }}</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-back-lobby" hidden>&larr; {{ t.lounge_back_lobby }}</button>
             <span class="oxi-badge lounge-status-pill" id="lounge-ws-status">{{ t.lounge_connecting }}</span>
             <span class="oxi-badge" id="lounge-online-badge">&#9679; 0 {{ t.lounge_online }}</span>
         </div>
@@ -145,7 +146,7 @@
             <div class="practice-board-wrap lounge-board-col">
                 <div class="lounge-player-bar" id="player-bar-top">
                     <div class="lounge-player-info">
-                        <span class="lounge-piece-dot" id="player-top-icon">&#9823;</span>
+                        <span class="lounge-avatar is-black" id="player-top-icon">&#9822;</span>
                         <span class="lounge-player-name" id="player-top-name">&mdash;</span>
                     </div>
                     <div class="lounge-clock" id="clock-top">--:--</div>
@@ -156,7 +157,7 @@
 
                 <div class="lounge-player-bar" id="player-bar-bottom">
                     <div class="lounge-player-info">
-                        <span class="lounge-piece-dot" id="player-bottom-icon">&#9817;</span>
+                        <span class="lounge-avatar is-white" id="player-bottom-icon">&#9816;</span>
                         <span class="lounge-player-name" id="player-bottom-name">&mdash;</span>
                     </div>
                     <div class="lounge-clock" id="clock-bottom">--:--</div>
@@ -166,18 +167,14 @@
             <section class="card practice-panel lounge-side-panel">
                 <div class="practice-status-bar">
                     <div class="actions">
-                        <span class="oxi-badge" id="table-tc-badge">5+0</span>
+                        <span class="oxi-badge" id="table-tc-badge">&#9201; 5+0</span>
                         <span class="oxi-badge" id="table-role-badge" hidden></span>
                         <span class="oxi-badge" id="table-eco" hidden></span>
                         <span class="oxi-badge" id="table-spectators-badge" hidden>&#128065; 0</span>
                     </div>
-                    <div class="actions">
-                        <button type="button" class="btn btn-accent btn-sm" id="btn-copy-pgn">{{ t.practice_copy_pgn }}</button>
-                        <button type="button" class="btn btn-accent btn-sm" id="btn-copy-fen">{{ t.practice_copy_fen }}</button>
-                    </div>
                 </div>
 
-                <div id="lounge-banner" class="practice-banner" role="status" aria-live="polite">{{ t.lounge_waiting_opponent }}</div>
+                <div id="lounge-banner" class="practice-banner lounge-result-banner" role="status" aria-live="polite">{{ t.lounge_waiting_opponent }}</div>
 
                 <!-- Waiting controls (visible while waiting for opponent) -->
                 <div id="waiting-actions" class="practice-actions-row" hidden>
@@ -200,13 +197,29 @@
                     <button type="button" class="btn btn-accent btn-sm" id="btn-accept-rematch">{{ t.lounge_accept_rematch }}</button>
                 </div>
 
-                <textarea id="lounge-pgn" class="practice-pgn lounge-pgn" readonly aria-label="PGN"></textarea>
+                <!-- Moves / PGN Tabs -->
+                <div class="lounge-tabs" role="tablist">
+                    <button type="button" class="lounge-tab is-active" id="tab-moves" role="tab" aria-selected="true">{{ t.lounge_tab_moves }}</button>
+                    <button type="button" class="lounge-tab" id="tab-pgn" role="tab" aria-selected="false">{{ t.lounge_tab_pgn }}</button>
+                </div>
+
+                <div id="lounge-moves-pane" class="lounge-moves-box" role="tabpanel">
+                    <p class="lounge-empty">{{ t.lounge_no_moves }}</p>
+                </div>
+
+                <div id="lounge-pgn-pane" class="lounge-pgn-pane" role="tabpanel" hidden>
+                    <textarea id="lounge-pgn" class="practice-pgn lounge-pgn" readonly aria-label="PGN"></textarea>
+                    <div class="actions">
+                        <button type="button" class="btn btn-nav-soft btn-sm" id="btn-copy-pgn">{{ t.practice_copy_pgn }}</button>
+                        <button type="button" class="btn btn-nav-soft btn-sm" id="btn-copy-fen">{{ t.practice_copy_fen }}</button>
+                    </div>
+                </div>
 
                 <div class="practice-nav-row">
-                    <button type="button" class="btn btn-sm" id="btn-first" title="{{ t.practice_first }}">&laquo;</button>
-                    <button type="button" class="btn btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&lsaquo;</button>
-                    <button type="button" class="btn btn-sm" id="btn-next" title="{{ t.practice_next }}">&rsaquo;</button>
-                    <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-first" title="{{ t.practice_first }}">&#9198;</button>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&#9664;</button>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-next" title="{{ t.practice_next }}">&#9654;</button>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-last" title="{{ t.practice_last }}">&#9197;</button>
                 </div>
 
                 <!-- Active player game actions -->
@@ -215,21 +228,24 @@
                     <button type="button" class="btn btn-danger btn-sm" id="btn-resign">{{ t.practice_resign }}</button>
                 </div>
 
-                <!-- Finished game actions -->
-                <div id="finished-actions" class="practice-actions-row" hidden>
-                    <button type="button" class="btn btn-sm" id="btn-rematch">&#8635; {{ t.lounge_rematch }}</button>
-                    <button type="button" class="btn btn-accent btn-sm" id="btn-open-practice">&#9822; {{ t.library_open_practice }}</button>
+                <!-- Finished game actions: rematch -->
+                <div id="finished-actions" class="lounge-primary-row" hidden>
+                    <button type="button" class="btn btn-accent btn-sm btn-primary-grow" id="btn-rematch">&#8635; {{ t.lounge_rematch }}</button>
                 </div>
 
-                <!-- Always-available table tools -->
-                <div class="practice-actions-row">
-                    <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>
-                    <button type="button" class="btn btn-accent btn-sm" id="btn-promotion">{{ t.practice_promotion }}</button>
+                <!-- Primary CTA + compact Flip & Board Settings buttons -->
+                <div class="lounge-primary-row">
+                    <button type="button" class="btn btn-primary-grow" id="btn-open-practice">&#9822; {{ t.library_open_practice }}</button>
+                    <button type="button" class="btn btn-nav-soft btn-icon-sq" id="btn-flip" title="{{ t.practice_flip }}">&#8635;</button>
+                    <button type="button" class="btn btn-nav-soft btn-icon-sq" id="btn-board-settings" title="{{ t.lounge_settings }}" aria-expanded="false">&#9881;</button>
                 </div>
 
-                <div class="oxi-field" style="margin-bottom: 0;">
-                    <label for="cbo-themes">{{ t.practice_board_theme }}</label>
-                    <select id="cbo-themes"></select>
+                <div id="lounge-settings-panel" class="lounge-settings-panel" hidden>
+                    <div class="oxi-field" style="margin-bottom: 0;">
+                        <label for="cbo-themes">{{ t.practice_board_theme }}</label>
+                        <select id="cbo-themes"></select>
+                    </div>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-promotion">{{ t.practice_promotion }}</button>
                 </div>
 
                 <!-- Table Chat -->
@@ -240,7 +256,7 @@
                     </div>
                     <form id="table-chat-form" class="lounge-chat-form">
                         <input id="table-chat-input" type="text" maxlength="400" placeholder="{{ t.lounge_chat_placeholder }}" autocomplete="off">
-                        <button type="submit" class="btn btn-sm">{{ t.lounge_chat_send }}</button>
+                        <button type="submit" class="btn btn-sm" title="{{ t.lounge_chat_send }}" aria-label="{{ t.lounge_chat_send }}">&#10148;</button>
                     </form>
                 </div>
             </section>

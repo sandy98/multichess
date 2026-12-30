@@ -1,6 +1,6 @@
 const THEME_NAV_COLORS = {
-    'chessy-light': { bg: '#5c381e', fg: '#fffdf8', sel: '#f0d9b5' },
-    'chessy-dark': { bg: '#1d1814', fg: '#efe7da', sel: '#c79a4b' },
+    'chessy-light': { bg: '#163f2a', fg: '#f7f5ef', sel: '#d4af37' },
+    'chessy-dark': { bg: '#0e1f16', fg: '#edeae1', sel: '#d4af37' },
 };
 
 window.togglePasswordField = function (inputId, btn) {

@@ -38,7 +38,7 @@ const base_style = `
                     user-select: none;
                     touch-action: none;
                     --square-size: 60;
-                    --sq: min(calc(var(--square-size) * 1px), calc((100vw - 56px) / 8));
+                    --sq: min(calc(var(--square-size) * 1px), calc((100vw - 74px) / 8));
                     --figure-size: calc(var(--sq) * 0.88);
                     --light-bg: aliceblue;
                     --dark-bg: steelblue;
@@ -201,13 +201,54 @@ const board_style = `
                 .board-stage {
                     display: inline-flex;
                     flex-direction: column;
-                    align-items: center;
+                    align-items: flex-end;
                     max-width: 100%;
+                }
+                .board-row-with-ranks {
+                    display: flex;
+                    flex-direction: row;
+                    align-items: stretch;
+                }
+                .coord-ranks {
+                    display: flex;
+                    flex-direction: column;
+                    width: 18px;
+                    justify-content: space-around;
+                    align-items: center;
+                    font-family: system-ui, -apple-system, sans-serif;
+                    font-size: 0.72rem;
+                    font-weight: 600;
+                    color: var(--coord-color, #6f6a61);
+                    padding-right: 4px;
+                    user-select: none;
+                }
+                .coord-ranks span {
+                    height: var(--sq);
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .coord-files {
+                    display: flex;
+                    flex-direction: row;
+                    width: calc(var(--sq) * 8);
+                    height: 18px;
+                    align-items: center;
+                    font-family: system-ui, -apple-system, sans-serif;
+                    font-size: 0.72rem;
+                    font-weight: 600;
+                    color: var(--coord-color, #6f6a61);
+                    padding-top: 2px;
+                    user-select: none;
+                }
+                .coord-files span {
+                    width: var(--sq);
+                    text-align: center;
                 }
                 .turn-rail {
                     width: calc(var(--sq) * 8);
-                    height: 40px;
-                    padding: 8px 0;
+                    height: 36px;
+                    padding: 6px 0;
                     box-sizing: border-box;
                     display: flex;
                     justify-content: flex-end;
@@ -245,6 +286,10 @@ const board_template = `
                 <div class="turn-slot">
                     <img class="turn-pawn" id="turn-pawn-top" src="${chessSet.p}" alt="">
                 </div>
+            </div>
+            <div class="board-row-with-ranks">
+            <div class="coord-ranks" id="coord-ranks" aria-hidden="true">
+                <span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span>
             </div>
             <div class="board">
                 <div class="rank">
@@ -327,6 +372,10 @@ const board_template = `
                     <div class="square dark"></div>
                     <div class="square light"></div>
                 </div>
+            </div>
+            </div>
+            <div class="coord-files" id="coord-files" aria-hidden="true">
+                <span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span>
             </div>
             <div class="turn-rail" aria-hidden="true">
                 <div class="turn-slot">
@@ -681,6 +730,29 @@ class ChessBoard extends HTMLElement {
     }
 
     updateTurnIndicator() {
+        const flipped = this.flipped;
+
+        const ranksEl = this.shadowRoot?.querySelector('#coord-ranks');
+        if (ranksEl) {
+            const rankLabels = flipped
+                ? ['1', '2', '3', '4', '5', '6', '7', '8']
+                : ['8', '7', '6', '5', '4', '3', '2', '1'];
+            const spans = ranksEl.querySelectorAll('span');
+            for (let i = 0; i < 8 && i < spans.length; i++) {
+                spans[i].textContent = rankLabels[i];
+            }
+        }
+        const filesEl = this.shadowRoot?.querySelector('#coord-files');
+        if (filesEl) {
+            const fileLabels = flipped
+                ? ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a']
+                : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+            const spans = filesEl.querySelectorAll('span');
+            for (let i = 0; i < 8 && i < spans.length; i++) {
+                spans[i].textContent = fileLabels[i];
+            }
+        }
+
         const topPawn = this.shadowRoot?.querySelector('#turn-pawn-top');
         const bottomPawn = this.shadowRoot?.querySelector('#turn-pawn-bottom');
         if (!topPawn || !bottomPawn) return;
@@ -692,7 +764,6 @@ class ChessBoard extends HTMLElement {
         }
 
         const ac = this.activeColor;
-        const flipped = this.flipped;
         const showTop = (ac === 'b' && !flipped) || (ac === 'w' && flipped);
         const src = ac === 'b' ? chessSet.p : chessSet.P;
 

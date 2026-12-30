@@ -57,6 +57,7 @@ function initPlayLounge() {
         rematchSent: root.dataset.rematchSent || 'Rematch requested…',
         rematchIncoming: root.dataset.rematchIncoming || 'Opponent wants a rematch!',
         chatEmpty: root.dataset.chatEmpty || 'No messages yet.',
+        noMoves: root.dataset.noMoves || 'No moves yet.',
         noRecentGames: root.dataset.noRecentGames || 'No completed games yet.',
         moves: root.dataset.moves || 'moves',
         openPractice: root.dataset.openPractice || 'Open in Practice',
@@ -116,6 +117,12 @@ function initPlayLounge() {
     const drawOfferBar = document.getElementById('draw-offer-bar');
     const rematchOfferBar = document.getElementById('rematch-offer-bar');
     const pgnEl = document.getElementById('lounge-pgn');
+    const tabMovesBtn = document.getElementById('tab-moves');
+    const tabPgnBtn = document.getElementById('tab-pgn');
+    const movesPaneEl = document.getElementById('lounge-moves-pane');
+    const pgnPaneEl = document.getElementById('lounge-pgn-pane');
+    const btnBoardSettings = document.getElementById('btn-board-settings');
+    const settingsPanelEl = document.getElementById('lounge-settings-panel');
     const playingActionsEl = document.getElementById('playing-actions');
     const finishedActionsEl = document.getElementById('finished-actions');
     const btnOfferDraw = document.getElementById('btn-offer-draw');
@@ -571,10 +578,14 @@ function initPlayLounge() {
         const topPlayer = topColor === 'w' ? currentTable.white : currentTable.black;
         const bottomPlayer = bottomColor === 'w' ? currentTable.white : currentTable.black;
 
-        playerTopIcon.textContent = topColor === 'w' ? '♙' : '♟';
+        playerTopIcon.textContent = topColor === 'w' ? '♘' : '♞';
+        playerTopIcon.classList.toggle('is-white', topColor === 'w');
+        playerTopIcon.classList.toggle('is-black', topColor === 'b');
         playerTopName.textContent = topPlayer ? topPlayer.name : '—';
 
-        playerBottomIcon.textContent = bottomColor === 'w' ? '♙' : '♟';
+        playerBottomIcon.textContent = bottomColor === 'w' ? '♘' : '♞';
+        playerBottomIcon.classList.toggle('is-white', bottomColor === 'w');
+        playerBottomIcon.classList.toggle('is-black', bottomColor === 'b');
         playerBottomName.textContent = bottomPlayer ? bottomPlayer.name : '—';
 
         renderClocks();
@@ -607,6 +618,65 @@ function initPlayLounge() {
             renderClocks();
         }
     }, 100);
+
+    const renderMovesList = () => {
+        if (!movesPaneEl) return;
+        const moves = (currentTable && currentTable.moves) || [];
+        const currentPly = boardReady ? board.currentPosition : moves.length;
+        movesPaneEl.replaceChildren();
+
+        if (moves.length === 0) {
+            const p = document.createElement('p');
+            p.className = 'lounge-empty';
+            p.textContent = L.noMoves;
+            movesPaneEl.appendChild(p);
+            return;
+        }
+
+        for (let i = 0; i < moves.length; i += 2) {
+            const pair = document.createElement('div');
+            pair.className = 'lounge-move-pair';
+
+            const num = document.createElement('span');
+            num.className = 'lounge-move-num';
+            num.textContent = `${Math.floor(i / 2) + 1}.`;
+            pair.appendChild(num);
+
+            const wBtn = document.createElement('button');
+            wBtn.type = 'button';
+            wBtn.className = 'lounge-move-btn';
+            const wPly = i + 1;
+            wBtn.textContent = moves[i].san || moves[i].uci || '';
+            if (currentPly === wPly) wBtn.classList.add('is-current');
+            wBtn.addEventListener('click', () => {
+                if (boardReady) board.goTo(wPly);
+            });
+            pair.appendChild(wBtn);
+
+            if (i + 1 < moves.length) {
+                const bBtn = document.createElement('button');
+                bBtn.type = 'button';
+                bBtn.className = 'lounge-move-btn';
+                const bPly = i + 2;
+                bBtn.textContent = moves[i + 1].san || moves[i + 1].uci || '';
+                if (currentPly === bPly) bBtn.classList.add('is-current');
+                bBtn.addEventListener('click', () => {
+                    if (boardReady) board.goTo(bPly);
+                });
+                pair.appendChild(bBtn);
+            } else {
+                const spacer = document.createElement('span');
+                pair.appendChild(spacer);
+            }
+
+            movesPaneEl.appendChild(pair);
+        }
+
+        const activeBtn = movesPaneEl.querySelector('.lounge-move-btn.is-current');
+        if (activeBtn) {
+            activeBtn.scrollIntoView({ block: 'nearest' });
+        }
+    };
 
     const updateTableChrome = ({ flashBanner = false } = {}) => {
         if (!currentTable) return;
@@ -646,7 +716,7 @@ function initPlayLounge() {
         // Action rows visibility
         waitingActionsEl.hidden = !(t.status === 'waiting' && me && t.creator_key === me.key);
         playingActionsEl.hidden = !(t.status === 'playing' && isPlayer);
-        finishedActionsEl.hidden = t.status !== 'finished';
+        finishedActionsEl.hidden = !(t.status === 'finished' && isPlayer);
         btnRematch.hidden = !(t.status === 'finished' && isPlayer);
 
         // Draw offer state
@@ -688,6 +758,7 @@ function initPlayLounge() {
             pgnEl.value = board.pgn || t.pgn || '';
             pgnEl.scrollTop = pgnEl.scrollHeight;
         }
+        renderMovesList();
         renderPlayerBars();
     };
 
@@ -1158,6 +1229,32 @@ function initPlayLounge() {
     document.getElementById('btn-flip').addEventListener('click', () => {
         board.flip();
         renderPlayerBars();
+    });
+
+    if (tabMovesBtn && tabPgnBtn && movesPaneEl && pgnPaneEl) {
+        const activateTab = (tab) => {
+            const isMoves = tab === 'moves';
+            tabMovesBtn.classList.toggle('is-active', isMoves);
+            tabMovesBtn.setAttribute('aria-selected', String(isMoves));
+            tabPgnBtn.classList.toggle('is-active', !isMoves);
+            tabPgnBtn.setAttribute('aria-selected', String(!isMoves));
+            movesPaneEl.hidden = !isMoves;
+            pgnPaneEl.hidden = isMoves;
+        };
+        tabMovesBtn.addEventListener('click', () => activateTab('moves'));
+        tabPgnBtn.addEventListener('click', () => activateTab('pgn'));
+    }
+
+    if (btnBoardSettings && settingsPanelEl) {
+        btnBoardSettings.addEventListener('click', () => {
+            const open = settingsPanelEl.hidden;
+            settingsPanelEl.hidden = !open;
+            btnBoardSettings.setAttribute('aria-expanded', String(open));
+        });
+    }
+
+    board.addEventListener('positionchange', () => {
+        renderMovesList();
     });
 
     btnPromotion.addEventListener('click', () => board.choosePromotion());
