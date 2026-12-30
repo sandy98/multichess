@@ -3,6 +3,8 @@
 {#block title #}{{ t.lounge_title }} &mdash; {{ t.site_name }}{#endblock #}
 
 {#block extra_head #}
+<link rel="modulepreload" href="/js/chess.js">
+<link rel="preload" href="/js/chess.wasm" as="fetch" crossorigin>
 <script type="module" src="/js/chess-board.js?v={{ asset_v }}"></script>
 <script type="module" src="/js/lounge.js?v={{ asset_v }}"></script>
 {#endblock #}
@@ -152,7 +154,14 @@
                     <div class="lounge-clock" id="clock-top">--:--</div>
                 </div>
 
-                <div id="lounge-loading" class="practice-loading">{{ t.practice_loading }}</div>
+                <div id="lounge-loading" class="practice-loading">
+                    <div class="chess-loader" aria-hidden="true">
+                        <span class="chess-loader-piece chess-loader-knight">&#9822;</span>
+                        <span class="chess-loader-piece chess-loader-rook">&#9820;</span>
+                        <span class="chess-loader-piece chess-loader-bishop">&#9815;</span>
+                    </div>
+                    <span class="chess-loader-text">{{ t.practice_loading }}</span>
+                </div>
                 <chess-board id="lounge-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
 
                 <div class="lounge-player-bar" id="player-bar-bottom">

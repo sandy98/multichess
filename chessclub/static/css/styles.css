@@ -674,9 +674,89 @@ footer.oxi-footer {
 }
 
 .practice-loading {
-    padding: 3rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: 3.5rem 1.5rem;
     color: var(--oxi-muted);
     font-weight: 600;
+}
+
+.chess-loader {
+    position: relative;
+    width: 84px;
+    height: 84px;
+    border-radius: 12px;
+    border: 2px solid var(--oxi-primary);
+    box-shadow: 0 6px 20px rgba(24, 69, 46, 0.16);
+    background-color: var(--chess-sq-light);
+    background-image: conic-gradient(
+        var(--chess-sq-dark) 90deg,
+        transparent 90deg 180deg,
+        var(--chess-sq-dark) 180deg 270deg,
+        transparent 270deg
+    );
+    background-size: 42px 42px;
+    overflow: hidden;
+}
+
+.chess-loader-piece {
+    position: absolute;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    line-height: 1;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25));
+}
+
+.chess-loader-knight {
+    color: #18452e;
+    animation: chess-orbit-a 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.chess-loader-rook {
+    color: #1c1917;
+    animation: chess-orbit-b 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.chess-loader-bishop {
+    color: #fffdf8;
+    text-shadow: 0 0 2px #18452e, 0 1px 2px rgba(0, 0, 0, 0.65);
+    animation: chess-orbit-c 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes chess-orbit-a {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    12%      { transform: translate(21px, -6px) scale(1.14); }
+    25%      { transform: translate(42px, 0) scale(1); }
+    50%      { transform: translate(42px, 42px) scale(1); }
+    62%      { transform: translate(21px, 34px) scale(1.14); }
+    75%      { transform: translate(0, 42px) scale(1); }
+}
+
+@keyframes chess-orbit-b {
+    0%, 100% { transform: translate(42px, 42px) scale(1); }
+    25%      { transform: translate(0, 42px) scale(1); }
+    50%      { transform: translate(0, 0) scale(1); }
+    75%      { transform: translate(42px, 0) scale(1); }
+}
+
+@keyframes chess-orbit-c {
+    0%, 100% { transform: translate(0, 42px) scale(1); }
+    25%      { transform: translate(0, 0) scale(1); }
+    50%      { transform: translate(42px, 0) scale(1); }
+    75%      { transform: translate(42px, 42px) scale(1); }
+}
+
+.chess-loader-text {
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+    color: var(--oxi-primary);
 }
 
 .practice-panel {

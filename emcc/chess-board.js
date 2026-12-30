@@ -411,16 +411,26 @@ const board_template = `
             </dialog>
 
 `
-const ecodata = await fetch(new URL("./eco.json", import.meta.url));
-const ecocodes = await ecodata.json();
+let ecocodes = [];
+let ecocodes_sorted_by_mc_desc = [];
+let move_counts = [];
 
-const ecocodes_sorted_by_mc_desc = ecocodes.toSorted((a, b) => b.move_count - a.move_count);
-const move_counts_set = new Set();
-for (const ecocode of ecocodes) move_counts_set.add(ecocode.move_count); 
-let move_counts = Array.from(move_counts_set);
-move_counts.sort((n1, n2) => n2 - n1);
+fetch(new URL("./eco.json", import.meta.url))
+    .then((res) => (res.ok ? res.json() : []))
+    .then((data) => {
+        if (!Array.isArray(data)) return;
+        ecocodes = data;
+        ecocodes_sorted_by_mc_desc = [...ecocodes].sort((a, b) => b.move_count - a.move_count);
+        const mcSet = new Set();
+        for (const entry of ecocodes) mcSet.add(entry.move_count);
+        move_counts = Array.from(mcSet).sort((n1, n2) => n2 - n1);
+    })
+    .catch((err) => {
+        console.warn("Could not load eco.json:", err);
+    });
 
 const classifyGame = game => {
+    if (!move_counts.length) return '';
     const maxseq = move_counts[0];
     const gamelen = chessModule._game_length(game) - 1;
     let startlen = Math.min(maxseq, gamelen);
