@@ -1,5 +1,5 @@
 // Lightweight PWA Service Worker for 4Knights (chessclub)
-const CACHE_NAME = 'chessclub-v4';
+const CACHE_NAME = 'chessclub-v5';
 const OFFLINE_URL = '/offline.html';
 const SHELL_ASSETS = [
   '/',

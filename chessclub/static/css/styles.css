@@ -1382,18 +1382,32 @@ dialog.library-dialog::backdrop {
 .lounge-moves-box {
     flex: 1 1 auto;
     min-height: 9.5rem;
-    max-height: 13.5rem;
+    max-height: 14rem;
     overflow-y: auto;
     padding: 0.55rem 0.65rem;
     border: 1px solid var(--oxi-border);
     border-radius: 8px;
     background: var(--oxi-card);
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: start;
-    gap: 0.15rem 0.75rem;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.88rem;
+}
+
+.moves-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.moves-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.14rem;
+}
+
+.moves-col + .moves-col {
+    border-left: 1px solid var(--oxi-border);
+    padding-left: 0.75rem;
 }
 
 .lounge-move-pair {
@@ -1401,8 +1415,12 @@ dialog.library-dialog::backdrop {
     grid-template-columns: 2.1rem 1fr 1fr;
     align-items: center;
     gap: 0.2rem;
-    padding: 0.12rem 0.25rem;
+    padding: 0.14rem 0.3rem;
     border-radius: 5px;
+}
+
+.lounge-move-pair.is-result-row {
+    background: var(--oxi-banner-bg);
 }
 
 .lounge-move-num {
@@ -1414,7 +1432,7 @@ dialog.library-dialog::backdrop {
     background: transparent;
     border: none;
     border-radius: 4px;
-    padding: 0.12rem 0.35rem;
+    padding: 0.12rem 0.3rem;
     text-align: left;
     font-family: inherit;
     font-size: 0.88rem;
@@ -1431,6 +1449,14 @@ dialog.library-dialog::backdrop {
     background: var(--oxi-banner-bg);
     color: var(--oxi-banner-text);
     font-weight: 800;
+}
+
+.lounge-move-result {
+    font-weight: 800;
+    color: var(--oxi-banner-text);
+    font-size: 0.84rem;
+    padding: 0.1rem 0.25rem;
+    white-space: nowrap;
 }
 
 .lounge-pgn-pane {

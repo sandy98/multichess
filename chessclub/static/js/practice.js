@@ -1,4 +1,5 @@
 import { StockfishClient } from '/js/sf-worker.js';
+import { bindMovesPgnTabs, renderMovesColumns } from '/js/moves-view.js';
 
 const toTitle = (str) =>
     str
@@ -21,6 +22,13 @@ function initPracticeRoom() {
 
     const loadingEl = document.getElementById('practice-loading');
     const pgnEl = document.getElementById('practice-pgn');
+    const movesPaneEl = document.getElementById('practice-moves-pane');
+    bindMovesPgnTabs({
+        tabMovesBtn: document.getElementById('tab-moves'),
+        tabPgnBtn: document.getElementById('tab-pgn'),
+        movesPaneEl,
+        pgnPaneEl: document.getElementById('practice-pgn-pane'),
+    });
     const turnEl = document.getElementById('practice-turn');
     let turnToastTimer = null;
     const ecoEl = document.getElementById('practice-eco');
@@ -51,6 +59,7 @@ function initPracticeRoom() {
         blackToMove: root.dataset.blackToMove || 'Black to move',
         whiteResigned: root.dataset.whiteResigned || 'White resigned',
         blackResigned: root.dataset.blackResigned || 'Black resigned',
+        noMoves: root.dataset.noMoves || 'No moves yet.',
         copied: root.dataset.copied || 'Copied!',
     };
 
@@ -92,6 +101,15 @@ function initPracticeRoom() {
         pgnEl.value = board.pgn || '';
         pgnEl.scrollTop = pgnEl.scrollHeight;
         fenInput.value = board.fen || '';
+
+        const exported = board.exportState();
+        renderMovesColumns(movesPaneEl, {
+            moves: exported ? exported.moves : [],
+            currentPly: board.currentPosition,
+            result: board.result,
+            emptyText: labels.noMoves,
+            onSelectPly: (ply) => board.goTo(ply),
+        });
 
         const ac = board.activeColor;
         turnEl.textContent = ac === 'b' ? labels.blackToMove : labels.whiteToMove;

@@ -15,6 +15,7 @@
      data-no-game="{{ t.library_no_game }}"
      data-loading-games="{{ t.library_loading_games }}"
      data-ply-label="{{ t.library_ply }}"
+     data-no-moves="{{ t.lounge_no_moves }}"
      data-copied="{{ t.practice_copied }}">
 
     <div class="practice-header">
@@ -49,13 +50,24 @@
                 <span class="library-ply" id="library-ply"></span>
             </div>
 
-            <textarea id="library-pgn" class="practice-pgn" readonly aria-label="PGN"></textarea>
+            <div class="lounge-tabs" role="tablist">
+                <button type="button" class="lounge-tab is-active" id="tab-moves" role="tab" aria-selected="true">{{ t.lounge_tab_moves }}</button>
+                <button type="button" class="lounge-tab" id="tab-pgn" role="tab" aria-selected="false">{{ t.lounge_tab_pgn }}</button>
+            </div>
+
+            <div id="library-moves-pane" class="lounge-moves-box" role="tabpanel">
+                <p class="lounge-empty">{{ t.lounge_no_moves }}</p>
+            </div>
+
+            <div id="library-pgn-pane" class="lounge-pgn-pane" role="tabpanel" hidden>
+                <textarea id="library-pgn" class="practice-pgn" readonly aria-label="PGN"></textarea>
+            </div>
 
             <div class="practice-nav-row">
-                <button type="button" class="btn btn-sm" id="btn-first" title="{{ t.practice_first }}">&laquo;</button>
-                <button type="button" class="btn btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&lsaquo;</button>
-                <button type="button" class="btn btn-sm" id="btn-next" title="{{ t.practice_next }}">&rsaquo;</button>
-                <button type="button" class="btn btn-sm" id="btn-last" title="{{ t.practice_last }}">&raquo;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-first" title="{{ t.practice_first }}">&#9198;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&#9664;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-next" title="{{ t.practice_next }}">&#9654;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-last" title="{{ t.practice_last }}">&#9197;</button>
             </div>
 
             <div class="practice-actions-row">

@@ -1,3 +1,5 @@
+import { bindMovesPgnTabs, renderMovesColumns } from '/js/moves-view.js';
+
 const toTitle = (str) =>
     str
         .replace(/[\-_]+/g, ' ')
@@ -13,6 +15,13 @@ function initLibraryRoom() {
 
     const loadingEl = document.getElementById('library-loading');
     const pgnEl = document.getElementById('library-pgn');
+    const movesPaneEl = document.getElementById('library-moves-pane');
+    bindMovesPgnTabs({
+        tabMovesBtn: document.getElementById('tab-moves'),
+        tabPgnBtn: document.getElementById('tab-pgn'),
+        movesPaneEl,
+        pgnPaneEl: document.getElementById('library-pgn-pane'),
+    });
     const ecoEl = document.getElementById('library-eco');
     const titleEl = document.getElementById('library-game-title');
     const plyEl = document.getElementById('library-ply');
@@ -27,6 +36,7 @@ function initLibraryRoom() {
         noGame: root.dataset.noGame || 'Choose a game from the library to begin.',
         loadingGames: root.dataset.loadingGames || 'Loading games…',
         ply: root.dataset.plyLabel || 'Move',
+        noMoves: root.dataset.noMoves || 'No moves yet.',
         copied: root.dataset.copied || 'Copied!',
     };
 
@@ -61,6 +71,14 @@ function initLibraryRoom() {
 
     const syncUI = () => {
         pgnEl.value = board.pgn || '';
+        const exported = board.exportState();
+        renderMovesColumns(movesPaneEl, {
+            moves: exported ? exported.moves : [],
+            currentPly: board.currentPosition,
+            result: board.result,
+            emptyText: labels.noMoves,
+            onSelectPly: (ply) => board.goTo(ply),
+        });
         const eco = board.eco;
         if (eco && eco !== '?') {
             ecoEl.textContent = `ECO: ${eco}`;

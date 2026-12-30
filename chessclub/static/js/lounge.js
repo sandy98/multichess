@@ -1,3 +1,5 @@
+import { bindMovesPgnTabs, renderMovesColumns } from '/js/moves-view.js';
+
 const PRACTICE_STATE_KEY = 'chessclub_practice_state';
 
 const toTitle = (str) =>
@@ -620,62 +622,18 @@ function initPlayLounge() {
     }, 100);
 
     const renderMovesList = () => {
-        if (!movesPaneEl) return;
-        const moves = (currentTable && currentTable.moves) || [];
+        const moves = ((currentTable && currentTable.moves) || []).map((m) => m.san || m.uci || '');
         const currentPly = boardReady ? board.currentPosition : moves.length;
-        movesPaneEl.replaceChildren();
-
-        if (moves.length === 0) {
-            const p = document.createElement('p');
-            p.className = 'lounge-empty';
-            p.textContent = L.noMoves;
-            movesPaneEl.appendChild(p);
-            return;
-        }
-
-        for (let i = 0; i < moves.length; i += 2) {
-            const pair = document.createElement('div');
-            pair.className = 'lounge-move-pair';
-
-            const num = document.createElement('span');
-            num.className = 'lounge-move-num';
-            num.textContent = `${Math.floor(i / 2) + 1}.`;
-            pair.appendChild(num);
-
-            const wBtn = document.createElement('button');
-            wBtn.type = 'button';
-            wBtn.className = 'lounge-move-btn';
-            const wPly = i + 1;
-            wBtn.textContent = moves[i].san || moves[i].uci || '';
-            if (currentPly === wPly) wBtn.classList.add('is-current');
-            wBtn.addEventListener('click', () => {
-                if (boardReady) board.goTo(wPly);
-            });
-            pair.appendChild(wBtn);
-
-            if (i + 1 < moves.length) {
-                const bBtn = document.createElement('button');
-                bBtn.type = 'button';
-                bBtn.className = 'lounge-move-btn';
-                const bPly = i + 2;
-                bBtn.textContent = moves[i + 1].san || moves[i + 1].uci || '';
-                if (currentPly === bPly) bBtn.classList.add('is-current');
-                bBtn.addEventListener('click', () => {
-                    if (boardReady) board.goTo(bPly);
-                });
-                pair.appendChild(bBtn);
-            } else {
-                const spacer = document.createElement('span');
-                pair.appendChild(spacer);
-            }
-
-            movesPaneEl.appendChild(pair);
-        }
-
-        const activeBtn = movesPaneEl.querySelector('.lounge-move-btn.is-current');
-        if (activeBtn) {
-            activeBtn.scrollIntoView({ block: 'nearest' });
-        }
+        const result = (currentTable && currentTable.result) || (boardReady ? board.result : '*');
+        renderMovesColumns(movesPaneEl, {
+            moves,
+            currentPly,
+            result,
+            emptyText: L.noMoves,
+            onSelectPly: (ply) => {
+                if (boardReady) board.goTo(ply);
+            },
+        });
     };
 
     const updateTableChrome = ({ flashBanner = false } = {}) => {
@@ -1231,19 +1189,7 @@ function initPlayLounge() {
         renderPlayerBars();
     });
 
-    if (tabMovesBtn && tabPgnBtn && movesPaneEl && pgnPaneEl) {
-        const activateTab = (tab) => {
-            const isMoves = tab === 'moves';
-            tabMovesBtn.classList.toggle('is-active', isMoves);
-            tabMovesBtn.setAttribute('aria-selected', String(isMoves));
-            tabPgnBtn.classList.toggle('is-active', !isMoves);
-            tabPgnBtn.setAttribute('aria-selected', String(!isMoves));
-            movesPaneEl.hidden = !isMoves;
-            pgnPaneEl.hidden = isMoves;
-        };
-        tabMovesBtn.addEventListener('click', () => activateTab('moves'));
-        tabPgnBtn.addEventListener('click', () => activateTab('pgn'));
-    }
+    bindMovesPgnTabs({ tabMovesBtn, tabPgnBtn, movesPaneEl, pgnPaneEl });
 
     if (btnBoardSettings && settingsPanelEl) {
         btnBoardSettings.addEventListener('click', () => {
