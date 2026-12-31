@@ -74,13 +74,14 @@ const board_style = `
                 .promotion-file {
                     display: flex;
                     flex-direction: column;
-                    width: calc(var(--square-size) * 1pt);
-                    min-width: calc(var(--square-size) * 1pt);
-                    max-width: calc(var(--square-size) * 1pt);
-                    height: calc(var(--square-size) * 4pt);
-                    min-height: calc(var(--square-size) * 4pt);
-                    max-height: calc(var(--square-size) * 4pt);
+                    width: var(--sq);
+                    min-width: var(--sq);
+                    max-width: var(--sq);
+                    height: calc(var(--sq) * 4);
+                    min-height: calc(var(--sq) * 4);
+                    max-height: calc(var(--sq) * 4);
                     border: solid 1px;
+                    cursor: pointer;
                     z-index: 10;
                     box-shadow: 0 4px 10px rgba(0,0,0,0.5);                 
                 }
@@ -1376,19 +1377,45 @@ class ChessBoard extends HTMLElement {
             const onCancel = (e) => e.preventDefault();
             dialog.addEventListener('cancel', onCancel);
 
+            let downSquare = null;
+            const onPointerDown = (ev) => {
+                downSquare = ev.target.closest('.square');
+            };
+            const onPointerCancel = () => {
+                downSquare = null;
+            };
+
+            const cleanup = () => {
+                dialog.removeEventListener('cancel', onCancel);
+                dialog.removeEventListener('pointerdown', onPointerDown, true);
+                dialog.removeEventListener('pointercancel', onPointerCancel, true);
+                dialog.removeEventListener('click', onClick, true);
+            };
+
             const onClick = (ev) => {
                 const square = ev.target.closest('.square');
-                if (square) {
-                    dialog.removeEventListener('cancel', onCancel);
+                // Ignore synthetic click fired immediately after the touch
+                // pointerup that opened this dialog (no pointerdown inside yet).
+                if (!downSquare && ev.detail !== 0) {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    return;
+                }
+                if (square && (downSquare === square || ev.detail === 0)) {
+                    cleanup();
                     dialog.close(square.dataset.figure);
+                } else {
+                    downSquare = null;
                 }
             };
 
             // Escuchamos el clic (el evento 'close' resolverá la promesa)
-            dialog.addEventListener('click', onClick, { capture: true, once: true });
+            dialog.addEventListener('pointerdown', onPointerDown, true);
+            dialog.addEventListener('pointercancel', onPointerCancel, true);
+            dialog.addEventListener('click', onClick, true);
 
             dialog.addEventListener('close', () => {
-                dialog.removeEventListener('cancel', onCancel);
+                cleanup();
                 resolve(dialog.returnValue || '');
             }, { once: true });
 
