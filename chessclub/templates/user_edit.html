@@ -9,7 +9,10 @@
 {#block contents #}
 <div class="oxi-container" style="max-width: 580px;">
     <section class="card">
-        <h1>{{ t.users_edit_heading }} #{{ target_id }}</h1>
+        <div class="practice-header" style="margin-bottom: 0.75rem;">
+            <h1 style="margin: 0;">{{ t.users_edit_heading }} #{{ target_id }}</h1>
+            <a class="btn btn-nav-soft btn-sm" href="/">&#8592; {{ t.nav_home }}</a>
+        </div>
         <form method="POST" action="/users/{{ target_id }}/edit">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <input type="hidden" id="avatar-value" name="avatar" value="{{ selected_avatar }}">
