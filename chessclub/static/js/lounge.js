@@ -104,10 +104,14 @@ function initPlayLounge() {
     // Table elements
     const loadingEl = document.getElementById('lounge-loading');
     const playerTopIcon = document.getElementById('player-top-icon');
+    const playerTopFlag = document.getElementById('player-top-flag');
     const playerTopName = document.getElementById('player-top-name');
+    const playerTopElo = document.getElementById('player-top-elo');
     const clockTopEl = document.getElementById('clock-top');
     const playerBottomIcon = document.getElementById('player-bottom-icon');
+    const playerBottomFlag = document.getElementById('player-bottom-flag');
     const playerBottomName = document.getElementById('player-bottom-name');
+    const playerBottomElo = document.getElementById('player-bottom-elo');
     const clockBottomEl = document.getElementById('clock-bottom');
 
     const tcBadgeEl = document.getElementById('table-tc-badge');
@@ -599,6 +603,48 @@ function initPlayLounge() {
         return { w, b };
     };
 
+    const renderPlayerSlot = (iconEl, flagEl, nameEl, eloEl, player, color) => {
+        iconEl.classList.toggle('is-white', color === 'w');
+        iconEl.classList.toggle('is-black', color === 'b');
+
+        if (player && !player.is_guest && player.avatar_src) {
+            iconEl.classList.add('has-photo');
+            iconEl.replaceChildren();
+            const img = document.createElement('img');
+            img.className = 'lounge-avatar-img';
+            img.src = player.avatar_src;
+            img.alt = player.name || '';
+            iconEl.appendChild(img);
+        } else {
+            iconEl.classList.remove('has-photo');
+            iconEl.textContent = color === 'w' ? '♘' : '♞';
+        }
+
+        if (flagEl) {
+            if (player && !player.is_guest && player.country_flag_svg) {
+                flagEl.innerHTML = player.country_flag_svg;
+                flagEl.title = player.country_name || player.country_code || '';
+                flagEl.hidden = false;
+            } else {
+                flagEl.innerHTML = '';
+                flagEl.title = '';
+                flagEl.hidden = true;
+            }
+        }
+
+        nameEl.textContent = player ? player.name : '—';
+
+        if (eloEl) {
+            if (player && !player.is_guest && player.elo) {
+                eloEl.textContent = `(${player.elo})`;
+                eloEl.hidden = false;
+            } else {
+                eloEl.textContent = '';
+                eloEl.hidden = true;
+            }
+        }
+    };
+
     const renderPlayerBars = () => {
         if (!currentTable) return;
         const flipped = boardReady ? board.flipped : myRole === 'b';
@@ -608,15 +654,8 @@ function initPlayLounge() {
         const topPlayer = topColor === 'w' ? currentTable.white : currentTable.black;
         const bottomPlayer = bottomColor === 'w' ? currentTable.white : currentTable.black;
 
-        playerTopIcon.textContent = topColor === 'w' ? '♘' : '♞';
-        playerTopIcon.classList.toggle('is-white', topColor === 'w');
-        playerTopIcon.classList.toggle('is-black', topColor === 'b');
-        playerTopName.textContent = topPlayer ? topPlayer.name : '—';
-
-        playerBottomIcon.textContent = bottomColor === 'w' ? '♘' : '♞';
-        playerBottomIcon.classList.toggle('is-white', bottomColor === 'w');
-        playerBottomIcon.classList.toggle('is-black', bottomColor === 'b');
-        playerBottomName.textContent = bottomPlayer ? bottomPlayer.name : '—';
+        renderPlayerSlot(playerTopIcon, playerTopFlag, playerTopName, playerTopElo, topPlayer, topColor);
+        renderPlayerSlot(playerBottomIcon, playerBottomFlag, playerBottomName, playerBottomElo, bottomPlayer, bottomColor);
 
         renderClocks();
     };
@@ -1130,6 +1169,9 @@ function initPlayLounge() {
 
     board.addEventListener('dblclick', () => {
         setTimeout(() => renderPlayerBars(), 0);
+    });
+    board.addEventListener('flipchange', () => {
+        renderPlayerBars();
     });
 
     // ------------------------------------------------------------------

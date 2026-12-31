@@ -625,6 +625,11 @@ async def ws_lounge(ws: WebSocket):
         name=str(session_user["fullname"]),
         nickname=str(session_user["nickname"]),
         is_guest=bool(session_user["is_guest"]),
+        avatar_src=str(session_user.get("avatar_src") or ""),
+        country_code=str(session_user.get("country_code") or ""),
+        country_name=str(session_user.get("country_name") or ""),
+        country_flag_svg=str(session_user.get("country_flag_svg") or ""),
+        elo=session_user.get("elo"),
     )
     try:
         while True:

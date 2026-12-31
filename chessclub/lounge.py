@@ -111,6 +111,11 @@ class ClientConn:
     name: str
     nickname: str
     is_guest: bool
+    avatar_src: str = ""
+    country_code: str = ""
+    country_name: str = ""
+    country_flag_svg: str = ""
+    elo: int | None = None
     table_id: str | None = None
     send_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -120,6 +125,11 @@ class ClientConn:
             "name": self.name,
             "nickname": self.nickname,
             "is_guest": self.is_guest,
+            "avatar_src": "" if self.is_guest else self.avatar_src,
+            "country_code": "" if self.is_guest else self.country_code,
+            "country_name": "" if self.is_guest else self.country_name,
+            "country_flag_svg": "" if self.is_guest else self.country_flag_svg,
+            "elo": None if self.is_guest else self.elo,
         }
 
     async def send_json_safe(self, payload: dict[str, Any]) -> bool:
@@ -532,6 +542,11 @@ class LoungeManager:
         name: str,
         nickname: str,
         is_guest: bool,
+        avatar_src: str = "",
+        country_code: str = "",
+        country_name: str = "",
+        country_flag_svg: str = "",
+        elo: int | None = None,
     ) -> ClientConn:
         self.start_background_tasks()
         conn = ClientConn(
@@ -541,6 +556,11 @@ class LoungeManager:
             name=name,
             nickname=nickname,
             is_guest=is_guest,
+            avatar_src=avatar_src,
+            country_code=country_code,
+            country_name=country_name,
+            country_flag_svg=country_flag_svg,
+            elo=elo,
         )
         async with self._lock:
             self.clients[conn.conn_id] = conn
