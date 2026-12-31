@@ -11,16 +11,46 @@ const BOARD_SWATCHES = {
     teal: ['#e0f2f1', '#2e7d7b'],
 };
 
+const EYE_OPEN_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
 window.togglePasswordField = function (inputId, btn) {
-    const inp = document.getElementById(inputId);
+    const inp = typeof inputId === 'string' ? document.getElementById(inputId) : inputId;
     if (!inp) return;
     const show = inp.type === 'password';
     inp.type = show ? 'text' : 'password';
     if (btn) {
-        const showLabel = btn.dataset.showLabel || 'Show password';
-        const hideLabel = btn.dataset.hideLabel || 'Hide password';
+        const showLabel = btn.dataset.showLabel || document.documentElement.dataset.showPw || 'Show password';
+        const hideLabel = btn.dataset.hideLabel || document.documentElement.dataset.hidePw || 'Hide password';
         btn.setAttribute('aria-label', show ? hideLabel : showLabel);
+        btn.setAttribute('title', show ? hideLabel : showLabel);
+        btn.innerHTML = show ? EYE_OFF_SVG : EYE_OPEN_SVG;
     }
+};
+
+const enhancePasswordFields = () => {
+    const showLabel = document.documentElement.dataset.showPw || 'Show password';
+    const hideLabel = document.documentElement.dataset.hidePw || 'Hide password';
+    document.querySelectorAll('input[type="password"]').forEach((inp) => {
+        if (inp.closest('.oxi-nav-pw') || inp.closest('.oxi-pw-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'oxi-pw-wrap';
+        inp.parentNode.insertBefore(wrap, inp);
+        wrap.appendChild(inp);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'oxi-pw-eye';
+        btn.dataset.showLabel = showLabel;
+        btn.dataset.hideLabel = hideLabel;
+        btn.setAttribute('aria-label', showLabel);
+        btn.setAttribute('title', showLabel);
+        btn.innerHTML = EYE_OPEN_SVG;
+        btn.addEventListener('click', () => window.togglePasswordField(inp, btn));
+        wrap.appendChild(btn);
+    });
 };
 
 window.applyChessTheme = function (theme, persist = true) {
@@ -119,6 +149,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const soundAttr = document.documentElement.dataset.soundEnabled;
     window.applyChessSound(soundAttr !== '0', false);
+    enhancePasswordFields();
 
     // Preferences dialog
     const prefsDlg = document.getElementById('prefs-dialog');

@@ -1028,6 +1028,11 @@ async def users_edit_form(user_id: int):
         await app.flash(translate(lang, "flash_user_not_found"), "error")
         await app.redirect("/users")
         return b""
+    countries, by_code = await _get_countries()
+    cc = target.country_code if (target.country_code and target.country_code in by_code) else DEFAULT_COUNTRY_CODE
+    av = target.avatar if is_valid_avatar(target.avatar) else DEFAULT_AVATAR
+    flags_map = {c.code: c.flag_svg for c in countries}
+    selected_country = by_code.get(cc)
     return await _render_page(
         "user_edit.html",
         target_id=target.id,
@@ -1036,6 +1041,12 @@ async def users_edit_form(user_id: int):
         target_email=html.escape(target.email),
         sel_user="selected" if target.role == "user" else "",
         sel_admin="selected" if target.role == "admin" else "",
+        country_options_html=_build_country_options_html(countries, cc),
+        countries_flags_json=json.dumps(flags_map),
+        selected_flag_svg=selected_country.flag_svg if selected_country else "",
+        avatar_picker_html=_build_avatar_picker_html(av),
+        selected_avatar=html.escape(av),
+        selected_avatar_src=resolve_avatar_src(av),
     )
 
 
@@ -1050,11 +1061,20 @@ async def users_edit_save(user_id: int):
         await app.flash(translate(lang, "flash_user_not_found"), "error")
         await app.redirect("/users")
         return b""
+    _, by_code = await _get_countries()
+    cc = str(app.form.get("country_code", target.country_code or DEFAULT_COUNTRY_CODE) or DEFAULT_COUNTRY_CODE).strip().upper()
+    if cc not in by_code:
+        cc = target.country_code or DEFAULT_COUNTRY_CODE
+    av = str(app.form.get("avatar", target.avatar or DEFAULT_AVATAR) or DEFAULT_AVATAR).strip()
+    if not is_valid_avatar(av):
+        av = target.avatar or DEFAULT_AVATAR
     updates = {
         "fullname": str(app.form.get("fullname", target.fullname) or "").strip() or target.fullname,
         "nickname": str(app.form.get("nickname", target.nickname) or "").strip() or target.nickname,
         "email": str(app.form.get("email", target.email) or "").strip() or target.email,
         "role": str(app.form.get("role", target.role) or target.role).strip(),
+        "country_code": cc,
+        "avatar": av,
     }
     if updates["role"] not in ("user", "admin"):
         updates["role"] = target.role

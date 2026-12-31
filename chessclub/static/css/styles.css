@@ -1929,6 +1929,41 @@ dialog.library-dialog::backdrop {
     font-weight: 500;
 }
 
+/* Eye-enabled password fields site-wide */
+.oxi-pw-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.oxi-pw-wrap input {
+    width: 100%;
+    padding-right: 2.35rem;
+}
+
+.oxi-pw-eye {
+    position: absolute;
+    right: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--oxi-muted);
+    cursor: pointer;
+    padding: 0.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+.oxi-pw-eye:hover {
+    color: var(--oxi-primary);
+    background: rgba(128, 128, 128, 0.14);
+}
+
+
 
 
 
