@@ -450,17 +450,71 @@ async def library():
     return await _render_page("library.html")
 
 
-@app.get("/api/library/collections")
+_MONTH_NAMES = {
+    "en": (
+        "", "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December",
+    ),
+    "es": (
+        "", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+    ),
+    "it": (
+        "", "Gennaio", "Febbraio", "Marzo", "Aprile", "Maggio", "Giugno",
+        "Luglio", "Agosto", "Settembre", "Ottobre", "Novembre", "Dicembre",
+    ),
+}
+
+
+@app.get("/api/library/collections", content_type="application/json; charset=utf-8")
 async def library_collections():
+    await _ensure_db()
+    lang = _current_lang()
+    months = _MONTH_NAMES.get(lang, _MONTH_NAMES["en"])
+    lounge_label = translate(lang, "nav_lounge")
     items = []
+
+    # Virtual monthly collections of Play Lounge games from SQLite
+    rows = await db.fetchall(
+        "SELECT substr(COALESCE(NULLIF(finished_at, ''), created_at), 1, 7) AS ym, "
+        "COUNT(*) AS cnt "
+        "FROM lounge_games "
+        "WHERE pgn IS NOT NULL AND trim(pgn) != '' "
+        "GROUP BY ym "
+        "ORDER BY ym DESC"
+    )
+    for row in rows:
+        ym = str(row.get("ym") or "")
+        cnt = int(row.get("cnt") or 0)
+        if len(ym) == 7 and ym[4] == "-" and cnt > 0:
+            try:
+                yr = int(ym[:4])
+                mo = int(ym[5:7])
+            except ValueError:
+                continue
+            if 1 <= mo <= 12:
+                title = f"{CLUB_NAME} {lounge_label} — {months[mo]} {yr} ({cnt})"
+                items.append({
+                    "file": f"lounge-{yr:04d}-{mo:02d}.pgn",
+                    "url": f"/api/saved_lounge_games/{yr}/{mo}",
+                    "title": title,
+                    "source": "lounge",
+                })
+
+    # Static PGN collections from games/
     if GAMES_DIR.is_dir():
         for p in sorted(GAMES_DIR.glob("*.pgn"), key=lambda x: x.name.lower()):
             title = p.stem.replace("-", " ").replace("_", " ").title()
-            items.append({"file": p.name, "title": title})
-    return json.dumps(items).encode("utf-8")
+            items.append({
+                "file": p.name,
+                "url": f"/api/library/pgn/{p.name}",
+                "title": title,
+                "source": "file",
+            })
+    return json.dumps(items, ensure_ascii=False).encode("utf-8")
 
 
-@app.get("/api/library/pgn/<filename>")
+@app.get("/api/library/pgn/<filename>", content_type="text/plain; charset=utf-8")
 async def library_pgn_file(filename: str):
     if (
         not filename.endswith(".pgn")
@@ -480,6 +534,24 @@ async def lounge():
     table_param = str(app.form.get("table", "") or "").strip()
     return await _render_page("lounge.html", initial_table_id=html.escape(table_param))
 
+
+@app.get("/api/saved_lounge_games/<year:int>/<month:int>", content_type="text/plain; charset=utf-8")
+async def saved_lounge_games(year: int, month: int):
+    await _ensure_db()
+    if not (1900 <= year <= 2999 and 1 <= month <= 12):
+        return b""
+    ym_prefix = f"{year:04d}-{month:02d}-%"
+    rows = await db.fetchall(
+        "SELECT pgn FROM lounge_games "
+        "WHERE pgn IS NOT NULL AND trim(pgn) != '' "
+        "AND COALESCE(NULLIF(finished_at, ''), created_at) LIKE ? "
+        "ORDER BY id DESC",
+        (ym_prefix,),
+    )
+    pgns = [str(r["pgn"]).strip() for r in rows if r.get("pgn") and str(r["pgn"]).strip()]
+    if not pgns:
+        return b""
+    return ("\n\n".join(pgns) + "\n").encode("utf-8")
 
 @app.get("/api/lounge/games", content_type="application/json; charset=utf-8")
 async def lounge_games_list():

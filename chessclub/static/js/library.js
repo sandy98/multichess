@@ -140,14 +140,17 @@ function initLibraryRoom() {
         }
     };
 
-    const loadCollection = (filename) => {
-        if (!filename) return;
+    const loadCollection = (collectionUrl) => {
+        if (!collectionUrl) return;
         gameList.replaceChildren();
         gamesCountBadge.textContent = labels.loadingGames;
         gamesCountBadge.hidden = false;
+        const url = collectionUrl.startsWith('/')
+            ? collectionUrl
+            : `/api/library/pgn/${encodeURIComponent(collectionUrl)}`;
         worker.postMessage({
             type: 'LOAD_FILE',
-            url: `/api/library/pgn/${encodeURIComponent(filename)}`,
+            url,
             filename: 'games.pgn',
         });
     };
@@ -159,7 +162,7 @@ function initLibraryRoom() {
             pgnList.replaceChildren();
             for (const item of items) {
                 const opt = document.createElement('option');
-                opt.value = item.file;
+                opt.value = item.url || `/api/library/pgn/${encodeURIComponent(item.file)}`;
                 opt.textContent = item.title;
                 pgnList.appendChild(opt);
             }
