@@ -7,6 +7,16 @@ import random
 import time
 from pathlib import Path
 
+from countries import (
+    DEFAULT_AVATAR,
+    DEFAULT_COUNTRY_CODE,
+    DEFAULT_ELO,
+    STOCK_AVATARS,
+    is_valid_avatar,
+    make_country_model,
+    resolve_avatar_src,
+    seed_countries,
+)
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
 from lounge import LoungeManager, make_saved_game_model
 from oxi.auth_backends import hash_password, verify_password
@@ -51,11 +61,15 @@ class User(OxiModel):
     email: str = Field(field_type="email", required=True, unique=True, max_length=120, label="Email")
     role: str = Field(default="user", choices=["user", "admin"], label="Role")
     password_hash: str = Field(required=True, show_in_list=False, editable=False)
+    elo: int = Field(default=DEFAULT_ELO, label="ELO")
+    country_code: str = Field(default=DEFAULT_COUNTRY_CODE, max_length=8, label="Country")
+    avatar: str = Field(field_type="textarea", default=DEFAULT_AVATAR, show_in_list=False, editable=False)
     pref_lang: str = Field(default="", max_length=8, show_in_list=False, editable=False)
     pref_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
     pref_board_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
 
 
+Country = make_country_model(db)
 SavedGame = make_saved_game_model(db)
 lounge_manager = LoungeManager(SavedGame)
 
@@ -67,12 +81,31 @@ async def _ensure_db() -> None:
     global _db_ready
     if _db_ready:
         return
+    await Country.create_table()
+    await seed_countries(Country)
     await User.create_table()
-    # Idempotently migrate existing SQLite databases to add preference columns
+    # Idempotently migrate existing SQLite databases to add preference & profile columns
     existing_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(users)")}
-    for col in ("pref_lang", "pref_theme", "pref_board_theme"):
+    migrations = (
+        ("pref_lang", "TEXT DEFAULT ''"),
+        ("pref_theme", "TEXT DEFAULT ''"),
+        ("pref_board_theme", "TEXT DEFAULT ''"),
+        ("elo", f"INTEGER DEFAULT {DEFAULT_ELO}"),
+        ("country_code", f"TEXT DEFAULT '{DEFAULT_COUNTRY_CODE}'"),
+        ("avatar", f"TEXT DEFAULT '{DEFAULT_AVATAR}'"),
+    )
+    for col, col_def in migrations:
         if col not in existing_cols:
-            await db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
+            await db.execute(f"ALTER TABLE users ADD COLUMN {col} {col_def}")
+    await db.execute(f"UPDATE users SET elo = {DEFAULT_ELO} WHERE elo IS NULL")
+    await db.execute(
+        f"UPDATE users SET country_code = '{DEFAULT_COUNTRY_CODE}' "
+        "WHERE country_code IS NULL OR country_code = ''"
+    )
+    await db.execute(
+        f"UPDATE users SET avatar = '{DEFAULT_AVATAR}' "
+        "WHERE avatar IS NULL OR avatar = ''"
+    )
     await SavedGame.create_table()
     if await User.count() == 0:
         await User.create(
@@ -221,17 +254,70 @@ def _ensure_guest_number() -> str:
     return str(num)
 
 
+async def _get_countries() -> tuple[list, dict[str, object]]:
+    """Return (ordered_countries_list, {code: Country}) with INT always first."""
+    all_countries = await Country.all(order_by="name")
+    ordered = sorted(
+        all_countries,
+        key=lambda c: (0 if c.code == DEFAULT_COUNTRY_CODE else 1, c.name.lower()),
+    )
+    by_code = {c.code: c for c in ordered}
+    return ordered, by_code
+
+
+def _build_country_options_html(countries: list, selected_code: str) -> str:
+    opts = []
+    for c in countries:
+        sel = " selected" if c.code == selected_code else ""
+        opts.append(
+            f'<option value="{html.escape(c.code)}"{sel}>'
+            f"{html.escape(c.name)} ({html.escape(c.code)})"
+            "</option>"
+        )
+    return "".join(opts)
+
+
+def _build_avatar_picker_html(selected_avatar: str) -> str:
+    buttons = []
+    for av in STOCK_AVATARS:
+        active = " is-selected" if av["id"] == selected_avatar else ""
+        buttons.append(
+            f'<button type="button" class="avatar-choice{active}" '
+            f'data-avatar-id="{html.escape(av["id"])}" '
+            f'title="{html.escape(av["label"])}" '
+            f'aria-label="{html.escape(av["label"])}">'
+            f'<img src="{av["src"]}" alt="{html.escape(av["label"])}">'
+            "</button>"
+        )
+    return "".join(buttons)
+
+
 async def _resolve_session_user(lang: str) -> tuple[dict | None, dict]:
     """Return (logged_in_user_or_none, session_user_dict).
 
     Every session always has an active user: either the logged-in account or
     a persistent Guest/Invitado/Ospite 001..999 identity.
     """
+    _, countries_by_code = await _get_countries()
+    default_country = countries_by_code.get(DEFAULT_COUNTRY_CODE)
+    default_flag = default_country.flag_svg if default_country else ""
+
     logged_user = await app.current_user()
     if logged_user:
         session_user = dict(logged_user)
+        record = await User.get(logged_user["id"]) if logged_user.get("id") else None
+        elo = int(record.elo) if (record and record.elo is not None) else DEFAULT_ELO
+        cc = (record.country_code if record and record.country_code else DEFAULT_COUNTRY_CODE)
+        country_obj = countries_by_code.get(cc) or default_country
+        av_val = record.avatar if (record and record.avatar) else DEFAULT_AVATAR
+        session_user["elo"] = elo
+        session_user["country_code"] = country_obj.code if country_obj else DEFAULT_COUNTRY_CODE
+        session_user["country_name"] = country_obj.name if country_obj else "International"
+        session_user["country_flag_svg"] = country_obj.flag_svg if country_obj else default_flag
+        session_user["avatar"] = av_val
+        session_user["avatar_src"] = resolve_avatar_src(av_val)
         session_user["is_guest"] = False
-        return logged_user, session_user
+        return session_user, session_user
 
     guest_num = _ensure_guest_number()
     prefix = translate(lang, "guest_prefix")
@@ -242,6 +328,12 @@ async def _resolve_session_user(lang: str) -> tuple[dict | None, dict]:
         "nickname": f"guest_{guest_num}",
         "email": "",
         "role": "guest",
+        "elo": None,
+        "country_code": DEFAULT_COUNTRY_CODE,
+        "country_name": "International",
+        "country_flag_svg": default_flag,
+        "avatar": DEFAULT_AVATAR,
+        "avatar_src": resolve_avatar_src(DEFAULT_AVATAR),
         "is_guest": True,
         "guest_num": guest_num,
     }
@@ -447,10 +539,23 @@ async def about():
 
 @app.get("/register")
 async def register_form():
+    await _ensure_db()
     if await app.current_user():
         await app.redirect("/")
         return b""
-    return await _render_page("register.html")
+    countries, by_code = await _get_countries()
+    flags_map = {c.code: c.flag_svg for c in countries}
+    default_country = by_code.get(DEFAULT_COUNTRY_CODE)
+    return await _render_page(
+        "register.html",
+        country_options_html=_build_country_options_html(countries, DEFAULT_COUNTRY_CODE),
+        countries_flags_json=json.dumps(flags_map),
+        selected_flag_svg=default_country.flag_svg if default_country else "",
+        avatar_picker_html=_build_avatar_picker_html(DEFAULT_AVATAR),
+        selected_avatar=DEFAULT_AVATAR,
+        selected_avatar_src=resolve_avatar_src(DEFAULT_AVATAR),
+        default_elo=DEFAULT_ELO,
+    )
 
 
 @app.post("/register")
@@ -464,12 +569,19 @@ async def register_submit():
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
+    _, by_code = await _get_countries()
 
     fullname = str(app.form.get("fullname", "") or "").strip()
     nickname = str(app.form.get("nickname", "") or "").strip()
     email = str(app.form.get("email", "") or "").strip().lower()
     password = str(app.form.get("password", "") or "")
     confirm_password = str(app.form.get("confirm_password", "") or "")
+    country_code = str(app.form.get("country_code", DEFAULT_COUNTRY_CODE) or DEFAULT_COUNTRY_CODE).strip().upper()
+    if country_code not in by_code:
+        country_code = DEFAULT_COUNTRY_CODE
+    avatar_val = str(app.form.get("avatar", DEFAULT_AVATAR) or DEFAULT_AVATAR).strip()
+    if not is_valid_avatar(avatar_val):
+        avatar_val = DEFAULT_AVATAR
 
     if not (fullname and nickname and email and password and confirm_password):
         await app.flash(translate(lang, "flash_all_required"), "error")
@@ -508,6 +620,9 @@ async def register_submit():
             email=email,
             role="user",
             password_hash=hash_password(password),
+            elo=DEFAULT_ELO,
+            country_code=country_code,
+            avatar=avatar_val,
             pref_lang=lang,
             pref_theme=theme,
             pref_board_theme=board_theme,
@@ -533,6 +648,82 @@ async def register_submit():
 
     await app.flash(translate(lang, "flash_registered", clubname=CLUB_NAME, name=record.fullname), "success")
     await app.redirect("/")
+    return b""
+
+
+@app.get("/profile")
+async def profile_page():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not logged_user or not logged_user.get("id"):
+        await app.redirect("/")
+        return b""
+    record = await User.get(logged_user["id"])
+    if record is None:
+        await app.redirect("/")
+        return b""
+    countries, by_code = await _get_countries()
+    cc = record.country_code if (record.country_code and record.country_code in by_code) else DEFAULT_COUNTRY_CODE
+    av = record.avatar if is_valid_avatar(record.avatar) else DEFAULT_AVATAR
+    flags_map = {c.code: c.flag_svg for c in countries}
+    selected_country = by_code.get(cc)
+    return await _render_page(
+        "profile.html",
+        profile_fullname=html.escape(record.fullname),
+        profile_nickname=html.escape(record.nickname),
+        profile_email=html.escape(record.email),
+        profile_elo=int(record.elo) if record.elo is not None else DEFAULT_ELO,
+        country_options_html=_build_country_options_html(countries, cc),
+        countries_flags_json=json.dumps(flags_map),
+        selected_flag_svg=selected_country.flag_svg if selected_country else "",
+        avatar_picker_html=_build_avatar_picker_html(av),
+        selected_avatar=html.escape(av),
+        selected_avatar_src=resolve_avatar_src(av),
+    )
+
+
+@app.post("/profile")
+@app.csrf_protect(redirect_to="/profile", failure_msg="Invalid or missing CSRF token.")
+async def profile_update():
+    await _ensure_db()
+    lang = _current_lang()
+    logged_user = await app.current_user()
+    if not logged_user or not logged_user.get("id"):
+        await app.redirect("/")
+        return b""
+    record = await User.get(logged_user["id"])
+    if record is None:
+        await app.redirect("/")
+        return b""
+
+    _, by_code = await _get_countries()
+    fullname = str(app.form.get("fullname", "") or "").strip()
+    country_code = str(app.form.get("country_code", DEFAULT_COUNTRY_CODE) or DEFAULT_COUNTRY_CODE).strip().upper()
+    if country_code not in by_code:
+        country_code = DEFAULT_COUNTRY_CODE
+    avatar_val = str(app.form.get("avatar", record.avatar or DEFAULT_AVATAR) or DEFAULT_AVATAR).strip()
+    if not is_valid_avatar(avatar_val):
+        avatar_val = record.avatar or DEFAULT_AVATAR
+
+    if not fullname:
+        await app.flash(translate(lang, "flash_all_required"), "error")
+        await app.redirect("/profile")
+        return b""
+
+    await record.update(fullname=fullname, country_code=country_code, avatar=avatar_val)
+    # Refresh session user's fullname
+    await app.login({
+        "id": record.id,
+        "fullname": record.fullname,
+        "nickname": record.nickname,
+        "email": record.email,
+        "role": record.role,
+    })
+    app.session["lang"] = lang
+    app.session["theme"] = _current_theme()
+    app.session["board_theme"] = _current_board_theme()
+    await app.flash(translate(lang, "flash_profile_saved"), "success")
+    await app.redirect("/profile")
     return b""
 
 
@@ -622,6 +813,8 @@ async def users_list():
     user = (await app.current_user()) or {}
     csrf = html.escape(str(app.session.get("csrf_token", "")))
     all_users = await User.all(order_by="id")
+    _, countries_by_code = await _get_countries()
+    default_country = countries_by_code.get(DEFAULT_COUNTRY_CODE)
     edit_lbl = html.escape(translate(lang, "users_edit_btn"))
     del_lbl = html.escape(translate(lang, "users_delete_btn"))
 
@@ -641,12 +834,20 @@ async def users_list():
             f"{del_btn}"
             f"</div></td>"
         )
+        c_obj = countries_by_code.get(u.country_code or DEFAULT_COUNTRY_CODE) or default_country
+        flag_html = c_obj.flag_svg if c_obj else ""
+        c_code = html.escape(c_obj.code if c_obj else DEFAULT_COUNTRY_CODE)
+        c_name = html.escape(c_obj.name if c_obj else "International")
+        av_src = resolve_avatar_src(u.avatar)
+        elo_val = int(u.elo) if u.elo is not None else DEFAULT_ELO
         rows.append(
             f"<tr>"
             f"<td>{u.id}</td>"
-            f"<td>{html.escape(u.fullname)}</td>"
+            f'<td><span class="user-cell-inline"><img class="avatar-sm" src="{av_src}" alt=""> {html.escape(u.fullname)}</span></td>'
             f"<td><code>{html.escape(u.nickname)}</code></td>"
             f"<td>{html.escape(u.email)}</td>"
+            f'<td><span class="country-badge" title="{c_name}">{flag_html} {c_code}</span></td>'
+            f"<td><strong>{elo_val}</strong></td>"
             f'<td><span class="oxi-badge">{html.escape(u.role)}</span></td>'
             f"{actions_cell}"
             f"</tr>"

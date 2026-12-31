@@ -2,16 +2,21 @@
 
 {#block title #}{{ t.register_title }} &mdash; {{ t.site_name }}{#endblock #}
 
+{#block extra_scripts #}
+<script src="/js/profile-picker.js?v={{ asset_v }}"></script>
+{#endblock #}
+
 {#block contents #}
-<div class="oxi-container" style="max-width: 520px;">
+<div class="oxi-container" style="max-width: 560px;">
     <section class="card">
         <h1 style="margin-top: 0;">&#9822; {{ t.register_heading }}</h1>
-        <p style="color: var(--oxi-muted); margin-top: 0.25rem; margin-bottom: 1.25rem;">
+        <p style="color: var(--oxi-muted); margin-top: 0.25rem; margin-bottom: 1.1rem;">
             {{ t.register_subtitle }}
         </p>
 
         <form method="POST" action="/register">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" id="avatar-value" name="avatar" value="{{ selected_avatar }}">
 
             <div class="oxi-field">
                 <label for="reg-fullname">{{ t.users_col_fullname }}</label>
@@ -26,6 +31,32 @@
             <div class="oxi-field">
                 <label for="reg-email">{{ t.users_col_email }}</label>
                 <input id="reg-email" type="email" name="email" maxlength="120" required>
+            </div>
+
+            <div class="oxi-field">
+                <label for="country-select">{{ t.profile_country }}</label>
+                <div class="country-select-row">
+                    <span id="country-flag-preview" class="country-flag-preview">{{ selected_flag_svg|safe }}</span>
+                    <select id="country-select" name="country_code">
+                        {{ country_options_html|safe }}
+                    </select>
+                </div>
+            </div>
+
+            <div class="oxi-field">
+                <label>{{ t.profile_avatar }}</label>
+                <div class="avatar-picker-wrap">
+                    <div class="avatar-preview-row">
+                        <img id="avatar-preview" class="avatar-lg" src="{{ selected_avatar_src }}" alt="Avatar">
+                        <label class="avatar-upload-label" for="avatar-file">
+                            <span>{{ t.profile_avatar_upload }}</span>
+                            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+                        </label>
+                    </div>
+                    <div class="avatar-grid" id="avatar-grid">
+                        {{ avatar_picker_html|safe }}
+                    </div>
+                </div>
             </div>
 
             <div class="oxi-field">
@@ -49,4 +80,5 @@
         </p>
     </section>
 </div>
+<script id="countries-flags-data" type="application/json">{{ countries_flags_json|safe }}</script>
 {#endblock #}

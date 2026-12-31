@@ -10,15 +10,20 @@
         <p style="color: var(--oxi-muted); max-width: 560px; margin: 0 auto 0.75rem;">
             {{ t.home_subtitle }}
         </p>
-        <span class="oxi-badge">&#9822; {{ session_user.fullname }}</span>
+        <span class="oxi-badge">
+            <img class="avatar-nav" src="{{ session_user.avatar_src }}" alt="">
+            {{ session_user.country_flag_svg|safe }}
+            {{ session_user.fullname }}{% if session_user.elo %} &middot; {{ session_user.elo }}{% endif %}
+        </span>
     </section>
 
     {% if is_authenticated %}
     <section class="grid">
         <article class="card">
             <h2>{{ t.home_signed_in }}</h2>
-            <p>{{ t.home_welcome_back }} <strong>{{ current_user.fullname }}</strong> ({{ t.home_role }}: <code>{{ current_user.role }}</code>).</p>
+            <p>{{ t.home_welcome_back }} <strong>{{ current_user.fullname }}</strong> &middot; {{ t.profile_elo }}: <strong>{{ current_user.elo }}</strong>.</p>
             <div class="actions">
+                <a class="btn btn-nav-soft" href="/profile">{{ t.nav_profile }}</a>
                 {% if is_admin %}
                 <a class="btn" href="/users">{{ t.home_manage_users }}</a>
                 {% endif %}

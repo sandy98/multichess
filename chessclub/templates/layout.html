@@ -51,10 +51,15 @@
                 {{ t.nav_about }}
             </menu-item>
             <div class="oxi-nav-auth">
-                <span class="oxi-nav-user" title="{{ session_user.nickname }}">&#9822; {{ session_user.fullname }}</span>
                 {% if is_authenticated %}
+                    <a class="oxi-nav-user" href="/profile" title="{{ t.nav_profile }}" style="text-decoration:none;display:inline-flex;align-items:center;gap:0.35rem;">
+                        <img class="avatar-nav" src="{{ session_user.avatar_src }}" alt="">
+                        {{ session_user.country_flag_svg|safe }}
+                        <span>{{ session_user.fullname }}</span>
+                    </a>
                     <a class="oxi-nav-btn" href="/logout">{{ t.nav_logout }}</a>
                 {% else %}
+                    <span class="oxi-nav-user" title="{{ session_user.nickname }}">&#9822; {{ session_user.fullname }}</span>
                     <form method="POST" action="/login" class="oxi-nav-login">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="text" name="identifier" placeholder="{{ t.nav_email_or_user }}" aria-label="{{ t.nav_email_or_user }}" required>
