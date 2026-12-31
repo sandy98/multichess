@@ -12,6 +12,7 @@
 {#block contents #}
 <div class="oxi-container practice-container"
      id="practice-root"
+     data-board-theme="{{ board_theme }}"
      data-player-name="{{ session_user.fullname }}"
      data-white-to-move="{{ t.practice_white_to_move }}"
      data-black-to-move="{{ t.practice_black_to_move }}"
@@ -38,7 +39,7 @@
                 </div>
                 <span class="chess-loader-text">{{ t.practice_loading }}</span>
             </div>
-            <chess-board id="practice-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
+            <chess-board id="practice-board" square-size="64" board-theme="{{ board_theme }}" style="display: none;"></chess-board>
         </div>
 
         <section class="card practice-panel">

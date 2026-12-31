@@ -12,6 +12,7 @@
 {#block contents #}
 <div class="oxi-container practice-container"
      id="library-root"
+     data-board-theme="{{ board_theme }}"
      data-no-game="{{ t.library_no_game }}"
      data-loading-games="{{ t.library_loading_games }}"
      data-ply-label="{{ t.library_ply }}"
@@ -33,7 +34,7 @@
                 </div>
                 <span class="chess-loader-text">{{ t.practice_loading }}</span>
             </div>
-            <chess-board id="library-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
+            <chess-board id="library-board" square-size="64" board-theme="{{ board_theme }}" style="display: none;"></chess-board>
         </div>
 
         <section class="card practice-panel">

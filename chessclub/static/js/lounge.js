@@ -253,6 +253,18 @@ function initPlayLounge() {
         btnBackLobby.hidden = !inTable;
     };
 
+    const parsePgnHeaders = (pgnText) => {
+        const headers = {};
+        if (!pgnText || typeof pgnText !== 'string') return headers;
+        for (const line of pgnText.split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (!trimmed) break;
+            const m = trimmed.match(/^\[([A-Za-z0-9_]+)\s+"([^"]*)"\]$/);
+            if (m) headers[m[1]] = m[2];
+        }
+        return headers;
+    };
+
     const openSavedGameInPractice = async (gameId) => {
         try {
             const res = await fetch(`/api/lounge/games/${encodeURIComponent(gameId)}`, {
@@ -260,19 +272,35 @@ function initPlayLounge() {
             });
             const data = await res.json();
             if (!data || data.error) return;
+            const headers = parsePgnHeaders(data.pgn);
+            if (!headers.Event) headers.Event = '4Knights Play Lounge';
+            if (!headers.Site) headers.Site = '4Knights';
+            if (!headers.White && data.white) headers.White = data.white;
+            if (!headers.Black && data.black) headers.Black = data.black;
+            if (!headers.TimeControl && data.time_control) headers.TimeControl = data.time_control;
+            if (!headers.Result && data.result) headers.Result = data.result;
+            if (!headers.ECO && data.eco) headers.ECO = data.eco;
+
             sessionStorage.setItem(
                 PRACTICE_STATE_KEY,
                 JSON.stringify({
                     game: {
                         initialFen: data.initial_fen || 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
                         moves: Array.isArray(data.moves) ? data.moves : [],
-                        white: data.white || 'White',
-                        black: data.black || 'Black',
+                        headers,
+                        white: headers.White || data.white || 'White',
+                        black: headers.Black || data.black || 'Black',
                         resigned:
                             data.reason === 'white_resigned'
                                 ? 'w'
                                 : data.reason === 'black_resigned'
                                 ? 'b'
+                                : '',
+                        forfeited:
+                            data.reason === 'timeout'
+                                ? data.result === '0-1'
+                                    ? 'w'
+                                    : 'b'
                                 : '',
                         currentPosition: Array.isArray(data.moves) ? data.moves.length : 0,
                         flipped: false,
@@ -759,6 +787,7 @@ function initPlayLounge() {
                 flipped,
             });
             board.setHeader('Event', '4Knights Play Lounge');
+            board.setHeader('Site', '4Knights');
             board.setHeader('TimeControl', table.time_control || '5+0');
             if (table.status === 'finished') {
                 if (table.reason === 'timeout') {
@@ -1025,12 +1054,20 @@ function initPlayLounge() {
         }
 
         let savedTheme = 'wood';
-        try {
-            const stored = localStorage.getItem('chessclub_board_theme');
-            if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
-                savedTheme = stored;
-            }
-        } catch (_) {}
+        const serverTheme = (root.dataset.boardTheme || '').trim().toLowerCase();
+        if (serverTheme && Object.prototype.hasOwnProperty.call(board.constructor.themes, serverTheme)) {
+            savedTheme = serverTheme;
+            try {
+                localStorage.setItem('chessclub_board_theme', savedTheme);
+            } catch (_) {}
+        } else {
+            try {
+                const stored = localStorage.getItem('chessclub_board_theme');
+                if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
+                    savedTheme = stored;
+                }
+            } catch (_) {}
+        }
         board.theme = savedTheme;
         themesSelect.value = savedTheme;
 
@@ -1211,6 +1248,7 @@ function initPlayLounge() {
         try {
             localStorage.setItem('chessclub_board_theme', nextTheme);
         } catch (_) {}
+        fetch(`/set-board-theme/${encodeURIComponent(nextTheme)}`, { credentials: 'same-origin' }).catch(() => {});
     });
 
     document.getElementById('btn-copy-pgn').addEventListener('click', (ev) => {

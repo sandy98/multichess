@@ -120,9 +120,11 @@ function initPracticeRoom() {
         }, 1100);
     };
 
-    const syncUI = () => {
+    const syncUI = ({ scrollPgnToBottom = false } = {}) => {
         pgnEl.value = board.pgn || '';
-        pgnEl.scrollTop = pgnEl.scrollHeight;
+        if (scrollPgnToBottom) {
+            pgnEl.scrollTop = pgnEl.scrollHeight;
+        }
         fenInput.value = board.fen || '';
 
         const exported = board.exportState();
@@ -217,7 +219,7 @@ function initPracticeRoom() {
         }
     };
 
-    const applyStockfishMode = ({ preserveFlip = false } = {}) => {
+    const applyStockfishMode = ({ preserveFlip = false, preserveHeaders = false } = {}) => {
         const enabled = isVsStockfish();
         sfLevelSelect.disabled = !enabled;
         sfColorSelect.disabled = !enabled;
@@ -231,13 +233,13 @@ function initPracticeRoom() {
             board.mode = 'PLAY';
             board.humanPlayer = human;
             if (!preserveFlip) board.flipped = human === 'b';
-            applyPlayerHeaders();
+            if (!preserveHeaders) applyPlayerHeaders();
             syncUI();
             saveState();
             maybeTriggerStockfish();
         } else {
             board.mode = 'ANALYSIS';
-            applyPlayerHeaders();
+            if (!preserveHeaders) applyPlayerHeaders();
             syncUI();
             saveState();
         }
@@ -270,12 +272,20 @@ function initPracticeRoom() {
         }
 
         let savedTheme = 'wood';
-        try {
-            const stored = localStorage.getItem('chessclub_board_theme');
-            if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
-                savedTheme = stored;
-            }
-        } catch (_) {}
+        const serverTheme = (root.dataset.boardTheme || '').trim().toLowerCase();
+        if (serverTheme && Object.prototype.hasOwnProperty.call(board.constructor.themes, serverTheme)) {
+            savedTheme = serverTheme;
+            try {
+                localStorage.setItem('chessclub_board_theme', savedTheme);
+            } catch (_) {}
+        } else {
+            try {
+                const stored = localStorage.getItem('chessclub_board_theme');
+                if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
+                    savedTheme = stored;
+                }
+            } catch (_) {}
+        }
 
         board.theme = savedTheme;
         themesSelect.value = savedTheme;
@@ -293,9 +303,15 @@ function initPracticeRoom() {
             if (saved.sfLevel) sfLevelSelect.value = saved.sfLevel;
             if (saved.sfColor) sfColorSelect.value = saved.sfColor;
             chkStockfish.checked = Boolean(saved.vsStockfish);
-            applyStockfishMode({ preserveFlip: true });
+            applyStockfishMode({ preserveFlip: true, preserveHeaders: true });
             if (board.defined) {
                 showBanner(board.status || board.result, { flash: false });
+            } else {
+                const res = board.getHeader('Result');
+                const term = board.getHeader('Termination');
+                if (res && ['1-0', '0-1', '1/2-1/2'].includes(res)) {
+                    showBanner(term ? `${term} (${res})` : res, { flash: false });
+                }
             }
         } else {
             applyStockfishMode();
@@ -334,7 +350,7 @@ function initPracticeRoom() {
     }
 
     board.addEventListener('move', (ev) => {
-        syncUI();
+        syncUI({ scrollPgnToBottom: true });
         saveState();
         if (ev.detail && ev.detail.defined) {
             stockfish.stop();
@@ -484,6 +500,7 @@ function initPracticeRoom() {
         try {
             localStorage.setItem('chessclub_board_theme', nextTheme);
         } catch (_) {}
+        fetch(`/set-board-theme/${encodeURIComponent(nextTheme)}`, { credentials: 'same-origin' }).catch(() => {});
     });
 
     // Copy PGN / FEN

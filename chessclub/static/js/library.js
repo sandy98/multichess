@@ -184,12 +184,20 @@ function initLibraryRoom() {
         }
 
         let savedTheme = 'wood';
-        try {
-            const stored = localStorage.getItem('chessclub_board_theme');
-            if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
-                savedTheme = stored;
-            }
-        } catch (_) {}
+        const serverTheme = (root.dataset.boardTheme || '').trim().toLowerCase();
+        if (serverTheme && Object.prototype.hasOwnProperty.call(board.constructor.themes, serverTheme)) {
+            savedTheme = serverTheme;
+            try {
+                localStorage.setItem('chessclub_board_theme', savedTheme);
+            } catch (_) {}
+        } else {
+            try {
+                const stored = localStorage.getItem('chessclub_board_theme');
+                if (stored && Object.prototype.hasOwnProperty.call(board.constructor.themes, stored)) {
+                    savedTheme = stored;
+                }
+            } catch (_) {}
+        }
         board.theme = savedTheme;
         themesSelect.value = savedTheme;
 
@@ -286,6 +294,7 @@ function initLibraryRoom() {
         try {
             localStorage.setItem('chessclub_board_theme', nextTheme);
         } catch (_) {}
+        fetch(`/set-board-theme/${encodeURIComponent(nextTheme)}`, { credentials: 'same-origin' }).catch(() => {});
     });
 
     // Copy PGN / FEN

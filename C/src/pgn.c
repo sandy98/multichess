@@ -7,15 +7,16 @@ int fast_parse_san(const ChessPosition* position, const char* san) {
     memset(&pc, 0, sizeof(PackedCoords)); // Initialize the union to zero
 
     char active_color = position->activeColor;
-    // First of all, check for castling moves, which have unique SAN representations (e.g., OO, OOO)
-    if (strcmp(san, "OO") == 0 || strcmp(san, "00") == 0 || strcmp(san, "O-O") == 0 || strcmp(san, "0-0") == 0) {
+    // First of all, check for castling moves (OO, OOO, O-O, O-O-O, 00, 000, 0-0, 0-0-0 + optional +#!?)
+    int castle = san_castling_type(san);
+    if (castle == 1) {
         int orig_sq = active_color == 'w' ? 4 : 60; // e1 for white, e8 for black
         int dest_sq = active_color == 'w' ? 6 : 62; // g1 for white, g8 for black
         pc.coords.sqFrom = (char)orig_sq;
         pc.coords.sqTo = (char)dest_sq;
         pc.coords.promotion = 0; // No promotion in castling
         return pc.packed_coords;
-    } else if (strcmp(san, "OOO") == 0 || strcmp(san, "000") == 0 || strcmp(san, "O-O-O") == 0 || strcmp(san, "0-0-0") == 0) {
+    } else if (castle == 2) {
         int orig_sq = active_color == 'w' ? 4 : 60; // e1 for white, e8 for black
         int dest_sq = active_color == 'w' ? 2 : 58; // c1 for white, c8 for black
         pc.coords.sqFrom = (char)orig_sq;
@@ -23,22 +24,19 @@ int fast_parse_san(const ChessPosition* position, const char* san) {
         pc.coords.promotion = 0; // No promotion in castling
         return pc.packed_coords;
     }
-    char* ep_pos = (char*)strstr(san, "ep");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
-    ep_pos = (char*)strstr(san, "e.p.");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
 
-    if (!is_san_syntax_valid(san)) return response;
-    
-    // bool is_capture = strchr(san, 'x') != NULL; // Check if the move is a capture
-    char pp_san[8] = {0}; // Buffer to hold the pp SAN string
-    int len = strlen(san);
+    char clean[32];
+    int len = (int)normalize_san_token(san, clean, sizeof(clean));
     if (len < 2) return response; // SAN moves must be at least 2 characters long (e.g., e4)
+
+    if (!is_san_syntax_valid(clean)) return response;
+
+    char pp_san[8] = {0}; // Buffer to hold the pp SAN string
     for (int i = 0; i < len; i += 1) {
-        if(strchr(SAN_CHARS, san[i])) {
-            pp_san[strlen(pp_san)] = san[i];
+        if (strchr(SAN_CHARS, clean[i]) && strlen(pp_san) < sizeof(pp_san) - 1) {
+            pp_san[strlen(pp_san)] = clean[i];
             pp_san[strlen(pp_san)] = '\0'; // Null-terminate the string
-        }   
+        }
     }
 
     char sq[3] = {'\0', '\0', '\0'}; // To hold the squares in SAN
@@ -304,7 +302,7 @@ ChessGame* from_pgn(const char* pgn) {
                 return game; // Return the game with the moves that were successfully applied, even if some moves failed.
             } else {
                 game->positions[game->positions_count] = *pos;
-                strcpy(game->positions[game->positions_count].positionInfo.origin_san, token);
+                strcpy(game->positions[game->positions_count].positionInfo.origin_san, real_san);
                 game->positions_count += 1;
                 free(pos);
             }

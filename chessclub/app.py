@@ -11,7 +11,7 @@ from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, tran
 from lounge import LoungeManager, make_saved_game_model
 from oxi.auth_backends import hash_password, verify_password
 from oxi.model import Field, OxiDB, OxiModel
-from oxi.oxiapp import OxiApp
+from oxi.oxiapp import OxiApp, current_session
 from oxi.static import static_app
 from oxi.tina.websocket import WebSocket, WSDisconnection
 
@@ -23,6 +23,12 @@ app = OxiApp("chessclub", template_dir=str(BASE_DIR / "templates"))
 
 SUPPORTED_THEMES = ("chessy-light", "chessy-dark")
 DEFAULT_THEME = "chessy-light"
+SUPPORTED_BOARD_THEMES = ("wood", "green", "blue", "acqua", "teal")
+DEFAULT_BOARD_THEME = "wood"
+PREF_COOKIE_MAX_AGE = 365 * 24 * 3600  # 1 year
+COOKIE_LANG = "4k_lang"
+COOKIE_THEME = "4k_theme"
+COOKIE_BOARD_THEME = "4k_board_theme"
 THEME_NAV_COLORS = {
     "chessy-light": {"bg": "#163f2a", "fg": "#f7f5ef", "sel": "#d4af37"},
     "chessy-dark": {"bg": "#0e1f16", "fg": "#edeae1", "sel": "#d4af37"},
@@ -45,6 +51,9 @@ class User(OxiModel):
     email: str = Field(field_type="email", required=True, unique=True, max_length=120, label="Email")
     role: str = Field(default="user", choices=["user", "admin"], label="Role")
     password_hash: str = Field(required=True, show_in_list=False, editable=False)
+    pref_lang: str = Field(default="", max_length=8, show_in_list=False, editable=False)
+    pref_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
+    pref_board_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
 
 
 SavedGame = make_saved_game_model(db)
@@ -59,6 +68,11 @@ async def _ensure_db() -> None:
     if _db_ready:
         return
     await User.create_table()
+    # Idempotently migrate existing SQLite databases to add preference columns
+    existing_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(users)")}
+    for col in ("pref_lang", "pref_theme", "pref_board_theme"):
+        if col not in existing_cols:
+            await db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT DEFAULT ''")
     await SavedGame.create_table()
     if await User.count() == 0:
         await User.create(
@@ -90,24 +104,113 @@ async def _shutdown() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Session Preferences (Language, Theme, Guest Identity)
+# Session & Cookie Preferences (Language, UI Theme, Board Look, Guest Identity)
 # ---------------------------------------------------------------------------
 
 
+def _parse_accept_language(header_value: str | bytes | None) -> str:
+    """Parse an HTTP Accept-Language header and return the best supported lang."""
+    if not header_value:
+        return DEFAULT_LANG
+    if isinstance(header_value, (bytes, bytearray)):
+        text = header_value.decode("latin-1", errors="ignore")
+    else:
+        text = str(header_value)
+
+    candidates: list[tuple[float, int, str]] = []
+    for idx, part in enumerate(text.split(",")):
+        item = part.strip()
+        if not item:
+            continue
+        pieces = item.split(";")
+        tag = pieces[0].strip().lower()
+        if not tag or tag == "*":
+            continue
+        q = 1.0
+        for param in pieces[1:]:
+            param = param.strip().lower()
+            if param.startswith("q="):
+                try:
+                    q = float(param[2:])
+                except ValueError:
+                    q = 0.0
+                break
+        if q <= 0.0:
+            continue
+        primary = tag.split("-")[0]
+        if primary in SUPPORTED_LANGS:
+            candidates.append((q, -idx, primary))
+
+    if not candidates:
+        return DEFAULT_LANG
+    candidates.sort(reverse=True)
+    return candidates[0][2]
+
+
+def _detect_browser_lang() -> str:
+    ctx = current_session.get()
+    if not ctx:
+        return DEFAULT_LANG
+    scope = ctx.get("scope") or {}
+    for k, v in scope.get("headers") or ():
+        key_b = k.lower() if isinstance(k, (bytes, bytearray)) else str(k).lower().encode("latin-1")
+        if key_b == b"accept-language":
+            return _parse_accept_language(v)
+    return DEFAULT_LANG
+
+
+def _set_pref_cookie(name: str, value: str) -> None:
+    app.set_cookie(name, value, max_age=PREF_COOKIE_MAX_AGE, path="/", samesite="Lax")
+
+
+async def _save_user_pref(field: str, value: str) -> None:
+    """Persist a preference to the logged-in user's DB record, if authenticated."""
+    logged_user = await app.current_user()
+    if not logged_user or not logged_user.get("id"):
+        return
+    await _ensure_db()
+    record = await User.get(logged_user["id"])
+    if record is not None:
+        await record.update(**{field: value})
+
+
 def _current_lang() -> str:
-    lang = normalize_lang(app.session.get("lang", DEFAULT_LANG))
-    if app.session.get("lang") != lang:
-        app.session["lang"] = lang
+    raw = app.session.get("lang")
+    if isinstance(raw, str) and raw.strip().lower() in SUPPORTED_LANGS:
+        return raw.strip().lower()
+    cookie_val = app.get_cookie(COOKIE_LANG)
+    if cookie_val and cookie_val.strip().lower() in SUPPORTED_LANGS:
+        lang = cookie_val.strip().lower()
+    else:
+        lang = _detect_browser_lang()
+    app.session["lang"] = lang
     return lang
 
 
 def _current_theme() -> str:
-    theme = str(app.session.get("theme", DEFAULT_THEME) or DEFAULT_THEME)
-    if theme not in SUPPORTED_THEMES:
+    raw = app.session.get("theme")
+    if isinstance(raw, str) and raw in SUPPORTED_THEMES:
+        return raw
+    cookie_val = app.get_cookie(COOKIE_THEME)
+    if cookie_val and cookie_val in SUPPORTED_THEMES:
+        theme = cookie_val
+    else:
         theme = DEFAULT_THEME
-    if app.session.get("theme") != theme:
-        app.session["theme"] = theme
+    app.session["theme"] = theme
     return theme
+
+
+def _current_board_theme() -> str:
+    raw = app.session.get("board_theme")
+    if isinstance(raw, str) and raw in SUPPORTED_BOARD_THEMES:
+        return raw
+    cookie_val = app.get_cookie(COOKIE_BOARD_THEME)
+    if cookie_val and cookie_val.strip().lower() in SUPPORTED_BOARD_THEMES:
+        board_theme = cookie_val.strip().lower()
+    else:
+        board_theme = DEFAULT_BOARD_THEME
+    app.session["board_theme"] = board_theme
+    return board_theme
 
 
 def _ensure_guest_number() -> str:
@@ -171,6 +274,7 @@ async def _render_page(template_name: str, **context):
     await _ensure_db()
     lang = _current_lang()
     theme = _current_theme()
+    board_theme = _current_board_theme()
     logged_user, session_user = await _resolve_session_user(lang)
     is_admin = bool(logged_user and logged_user.get("role") == "admin")
     bundle = get_bundle(lang, clubname=CLUB_NAME)
@@ -188,6 +292,7 @@ async def _render_page(template_name: str, **context):
     context.setdefault("sel_lang_it", "selected" if lang == "it" else "")
     nav_palette = THEME_NAV_COLORS[theme]
     context.setdefault("theme", theme)
+    context.setdefault("board_theme", board_theme)
     context.setdefault("nav_bg_color", nav_palette["bg"])
     context.setdefault("nav_fg_color", nav_palette["fg"])
     context.setdefault("nav_sel_color", nav_palette["sel"])
@@ -200,15 +305,17 @@ async def _render_page(template_name: str, **context):
 
 
 # ---------------------------------------------------------------------------
-# Preference Endpoints (Language & Theme)
+# Preference Endpoints (Language, UI Theme & Board Look)
 # ---------------------------------------------------------------------------
 
 
 @app.get("/set-lang/<lang>")
 async def set_lang(lang: str):
-    code = normalize_lang(lang)
+    code = lang.strip().lower()
     if code in SUPPORTED_LANGS:
         app.session["lang"] = code
+        _set_pref_cookie(COOKIE_LANG, code)
+        await _save_user_pref("pref_lang", code)
     return b"ok"
 
 
@@ -216,6 +323,18 @@ async def set_lang(lang: str):
 async def set_theme(theme: str):
     if theme in SUPPORTED_THEMES:
         app.session["theme"] = theme
+        _set_pref_cookie(COOKIE_THEME, theme)
+        await _save_user_pref("pref_theme", theme)
+    return b"ok"
+
+
+@app.get("/set-board-theme/<board_theme>")
+async def set_board_theme(board_theme: str):
+    bt = board_theme.strip().lower()
+    if bt in SUPPORTED_BOARD_THEMES:
+        app.session["board_theme"] = bt
+        _set_pref_cookie(COOKIE_BOARD_THEME, bt)
+        await _save_user_pref("pref_board_theme", bt)
     return b"ok"
 
 
@@ -331,6 +450,8 @@ async def about():
 async def login():
     await _ensure_db()
     lang = _current_lang()
+    theme = _current_theme()
+    board_theme = _current_board_theme()
     identifier = str(app.form.get("identifier", "") or "").strip()
     password = str(app.form.get("password", "") or "")
     matches = await User.filter(email=identifier)
@@ -346,6 +467,33 @@ async def login():
             "email": record.email,
             "role": record.role,
         })
+        # Apply saved DB preferences; seed any unset DB preference from current session
+        updates: dict[str, str] = {}
+        if record.pref_lang and record.pref_lang in SUPPORTED_LANGS:
+            lang = record.pref_lang
+        else:
+            updates["pref_lang"] = lang
+
+        if record.pref_theme and record.pref_theme in SUPPORTED_THEMES:
+            theme = record.pref_theme
+        else:
+            updates["pref_theme"] = theme
+
+        if record.pref_board_theme and record.pref_board_theme in SUPPORTED_BOARD_THEMES:
+            board_theme = record.pref_board_theme
+        else:
+            updates["pref_board_theme"] = board_theme
+
+        if updates:
+            await record.update(**updates)
+
+        app.session["lang"] = lang
+        app.session["theme"] = theme
+        app.session["board_theme"] = board_theme
+        _set_pref_cookie(COOKIE_LANG, lang)
+        _set_pref_cookie(COOKIE_THEME, theme)
+        _set_pref_cookie(COOKIE_BOARD_THEME, board_theme)
+
         await app.flash(translate(lang, "flash_welcome", name=record.fullname), "success")
         await app.redirect("/")
         return b""
@@ -359,10 +507,12 @@ async def login():
 async def logout():
     lang = _current_lang()
     theme = _current_theme()
+    board_theme = _current_board_theme()
     await app.logout()
-    # Preserve user's language and theme preferences across logout
+    # Preserve user's language, UI theme, and board look across logout
     app.session["lang"] = lang
     app.session["theme"] = theme
+    app.session["board_theme"] = board_theme
     await app.flash(translate(lang, "flash_signed_out"), "info")
     await app.redirect("/")
     return b""

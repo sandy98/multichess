@@ -12,6 +12,7 @@
 {#block contents #}
 <div class="oxi-container practice-container"
      id="lounge-root"
+     data-board-theme="{{ board_theme }}"
      data-initial-table="{{ initial_table_id }}"
      data-connecting="{{ t.lounge_connecting }}"
      data-connected="{{ t.lounge_connected }}"
@@ -162,7 +163,7 @@
                     </div>
                     <span class="chess-loader-text">{{ t.practice_loading }}</span>
                 </div>
-                <chess-board id="lounge-board" square-size="64" board-theme="wood" style="display: none;"></chess-board>
+                <chess-board id="lounge-board" square-size="64" board-theme="{{ board_theme }}" style="display: none;"></chess-board>
 
                 <div class="lounge-player-bar" id="player-bar-bottom">
                     <div class="lounge-player-info">

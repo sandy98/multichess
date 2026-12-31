@@ -41,6 +41,8 @@ void move_to_san(const ChessPosition* pos1, ChessPosition* pos2, int sqFrom, int
 ChessPosition* san_move(const ChessPosition* pos, const char* san);
 
 bool is_san_syntax_valid(const char* san);
+size_t normalize_san_token(const char* san, char* out, size_t out_size);
+int san_castling_type(const char* san);
 
 #ifdef __cplusplus
 }

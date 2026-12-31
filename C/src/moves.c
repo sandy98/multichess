@@ -83,14 +83,64 @@ int parse_uci(const ChessPosition* position, const char* uci) {\
     return pc.packed_coords;
 }
 
+size_t normalize_san_token(const char* san, char* out, size_t out_size) {
+    if (!san || out_size < 2) return 0;
+    size_t len = strlen(san);
+    if (len >= out_size) len = out_size - 1;
+    memcpy(out, san, len);
+    out[len] = '\0';
+
+    // Strip trailing annotation glyphs (!, ?)
+    while (len > 0 && (out[len - 1] == '!' || out[len - 1] == '?')) {
+        out[--len] = '\0';
+    }
+
+    // Strip en-passant markers ("e.p." or "ep") without mutating caller's const buffer
+    char* ep_pos = strstr(out, "e.p.");
+    if (ep_pos) {
+        *ep_pos = '\0';
+        len = strlen(out);
+    } else {
+        ep_pos = strstr(out, "ep");
+        if (ep_pos) {
+            *ep_pos = '\0';
+            len = strlen(out);
+        }
+    }
+
+    while (len > 0 && (out[len - 1] == '!' || out[len - 1] == '?' || out[len - 1] == ' ')) {
+        out[--len] = '\0';
+    }
+    return len;
+}
+
+int san_castling_type(const char* san) {
+    char buf[32];
+    size_t len = normalize_san_token(san, buf, sizeof(buf));
+    if (len < 2) return 0;
+    while (len > 0 && (buf[len - 1] == '+' || buf[len - 1] == '#')) {
+        buf[--len] = '\0';
+    }
+    if (strcmp(buf, "OO") == 0 || strcmp(buf, "00") == 0 ||
+        strcmp(buf, "O-O") == 0 || strcmp(buf, "0-0") == 0) {
+        return 1;
+    }
+    if (strcmp(buf, "OOO") == 0 || strcmp(buf, "000") == 0 ||
+        strcmp(buf, "O-O-O") == 0 || strcmp(buf, "0-0-0") == 0) {
+        return 2;
+    }
+    return 0;
+}
+
 int parse_san(const ChessPosition* position, const char* san) {
     int response = -1; // Default to -1 for invalid move
     PackedCoords pc;
     memset(&pc, 0, sizeof(PackedCoords)); // Initialize the union to zero
 
     char active_color = position->activeColor;
-    // First of all, check for castling moves, which have unique SAN representations (e.g., OO, OOO)
-    if (strcmp(san, "OO") == 0 || strcmp(san, "00") == 0 || strcmp(san, "O-O") == 0 || strcmp(san, "0-0") == 0) {
+    // First of all, check for castling moves (OO, OOO, O-O, O-O-O, 00, 000, 0-0, 0-0-0 + optional +#!?)
+    int castle = san_castling_type(san);
+    if (castle == 1) {
         int orig_sq = active_color == 'w' ? 4 : 60; // e1 for white, e8 for black
         int dest_sq = active_color == 'w' ? 6 : 62; // g1 for white, g8 for black
         if (canMove(position, orig_sq, dest_sq)) {
@@ -101,7 +151,7 @@ int parse_san(const ChessPosition* position, const char* san) {
         } else {
             return -1; // Castling move is not legal in the given position
         }
-    } else if (strcmp(san, "OOO") == 0 || strcmp(san, "000") == 0 || strcmp(san, "O-O-O") == 0 || strcmp(san, "0-0-0") == 0) {
+    } else if (castle == 2) {
         int orig_sq = active_color == 'w' ? 4 : 60; // e1 for white, e8 for black
         int dest_sq = active_color == 'w' ? 2 : 58; // c1 for white, c8 for black
         if (canMove(position, orig_sq, dest_sq)) {
@@ -113,21 +163,19 @@ int parse_san(const ChessPosition* position, const char* san) {
             return -1; // Castling move is not legal in the given position
         }
     }
-    char* ep_pos = (char*)strstr(san, "ep");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
-    ep_pos = (char*)strstr(san, "e.p.");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
-    
-    bool is_capture = strchr(san, 'x') != NULL; // Check if the move is a capture
-    bool is_valid_san = is_san_syntax_valid(san);
-    char pp_san[8] = {0}; // Buffer to hold the pp SAN string
-    int len = strlen(san);
+
+    char clean[32];
+    int len = (int)normalize_san_token(san, clean, sizeof(clean));
     if (len < 2) return response; // SAN moves must be at least 2 characters long (e.g., e4)
+
+    bool is_capture = strchr(clean, 'x') != NULL; // Check if the move is a capture
+    bool is_valid_san = is_san_syntax_valid(clean);
+    char pp_san[8] = {0}; // Buffer to hold the pp SAN string
     for (int i = 0; i < len; i += 1) {
-        if(strchr(SAN_CHARS, san[i])) {
-            pp_san[strlen(pp_san)] = san[i];
+        if (strchr(SAN_CHARS, clean[i]) && strlen(pp_san) < sizeof(pp_san) - 1) {
+            pp_san[strlen(pp_san)] = clean[i];
             pp_san[strlen(pp_san)] = '\0'; // Null-terminate the string
-        }   
+        }
     }
     len = strlen(pp_san);
     
@@ -316,24 +364,26 @@ void move_to_san(const ChessPosition* pos1, ChessPosition* pos2, int sqFrom, int
     pc.coords.sqTo = sqTo;
     pos2->positionInfo.origin_coords = pc.packed_coords;
 
+    bool isCastling = false;
     if (sqFrom == 4 && figureFrom == 'K') {
         if (sqTo == 2) {
-            strcpy(pos2->positionInfo.origin_san, "OOO");
-            return;
+            strcpy(san, "O-O-O");
+            isCastling = true;
         } else if (sqTo == 6) {
-            strcpy(pos2->positionInfo.origin_san, "OO");
-            return;
+            strcpy(san, "O-O");
+            isCastling = true;
         }
     } else if (sqFrom == 60 && figureFrom == 'k') {
         if (sqTo == 58) {
-            strcpy(pos2->positionInfo.origin_san, "OOO");
-            return;
+            strcpy(san, "O-O-O");
+            isCastling = true;
         } else if (sqTo == 62) {
-            strcpy(pos2->positionInfo.origin_san, "OO");
-            return;
+            strcpy(san, "O-O");
+            isCastling = true;
         }
     }
 
+    if (!isCastling) {
     bool isPawnMovement = !!strchr("Pp", figureFrom);
     bool isCapture = (figureTo != '0') || (isPawnMovement && (sqTo == pos1->enPassant));
     
@@ -416,6 +466,7 @@ void move_to_san(const ChessPosition* pos1, ChessPosition* pos2, int sqFrom, int
         }   
         strcat(san, sanTo);
     }
+    }
     if (is_checkmate(pos2, newActiveColor)) {
         strcat(san, "#");
     } else if (is_check(pos2, newActiveColor)) {
@@ -443,9 +494,8 @@ EMSCRIPTEN_KEEPALIVE
 bool is_san_syntax_valid(const char* san) {
     static regex_t re;
     static bool compiled = false;
-    if (strcmp(san, "OO") == 0 || strcmp(san, "00") == 0 || strcmp(san, "O-O") == 0 || strcmp(san, "0-0") == 0 ||
-        strcmp(san, "OOO") == 0 || strcmp(san, "000") == 0 || strcmp(san, "O-O-O") == 0 || strcmp(san, "0-0-0") == 0) {
-        return true; // Castling moves are valid SAN
+    if (san_castling_type(san) != 0) {
+        return true; // Castling moves (OO, OOO, O-O, O-O-O, 00, 000, 0-0, 0-0-0 + optional +#!?) are valid SAN
     }
     if (!compiled) {
         // Explicación de la Regex:
@@ -463,10 +513,9 @@ bool is_san_syntax_valid(const char* san) {
         }
         compiled = true;
     }
-    char* ep_pos = (char*)strstr(san, "ep");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
-    ep_pos = (char*)strstr(san, "e.p.");
-    if (ep_pos) *ep_pos = '\0'; // Remove "ep" from SAN string for easier parsing, but we will need to check for en passant legality later
-
-    return regexec(&re, san, 0, NULL, 0) == 0;
+    char clean[32];
+    if (normalize_san_token(san, clean, sizeof(clean)) < 2) {
+        return false;
+    }
+    return regexec(&re, clean, 0, NULL, 0) == 0;
 }

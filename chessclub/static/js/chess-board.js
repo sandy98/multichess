@@ -569,19 +569,50 @@ class ChessBoard extends HTMLElement {
         this.showFigures();
     }
 
+    _extractHeaders(pgnText) {
+        const text = typeof pgnText === "string" ? pgnText : this.pgn;
+        const headers = {};
+        if (!text) return headers;
+        const lines = text.split(/\r?\n/);
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) break;
+            const m = trimmed.match(/^\[([A-Za-z0-9_]+)\s+"([^"]*)"\]$/);
+            if (m) {
+                headers[m[1]] = m[2];
+            }
+        }
+        return headers;
+    }
+
+    _replaySanMove(san) {
+        if (!san || typeof san !== "string") return false;
+        let ok = chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
+        if (ok) return true;
+        // Retry without annotation glyphs (!?) and castling check/mate suffixes (O-O+, O-O#)
+        let cleaned = san.trim().replace(/[!?]+$/g, "");
+        if (/^(O-O-O|O-O|0-0-0|0-0)[+#]+$/i.test(cleaned)) {
+            cleaned = cleaned.replace(/[+#]+$/, "");
+        }
+        if (cleaned && cleaned !== san) {
+            ok = chessModule.ccall("move", "number", ["number", "string"], [this._game, cleaned]);
+            if (ok) return true;
+        }
+        return false;
+    }
+
     undo(plies = 1) {
         const total = this.length;
         if (total <= 0 || plies <= 0) return false;
         const target = Math.max(0, total - plies);
 
-        // Preserve initial FEN, player headers, and SAN moves up to target
+        // Preserve initial FEN, PGN headers, and SAN moves up to target
         const pos0 = chessModule._game_position(this._game, 0);
         const fenPtr = chessModule._position2fen(pos0);
         const initialFen = chessModule.UTF8ToString(fenPtr);
         chessModule._safe_free(fenPtr);
 
-        const white = this.getHeader("White");
-        const black = this.getHeader("Black");
+        const prevHeaders = this._extractHeaders();
         const movesToReplay = [];
         for (let i = 1; i <= target; i++) {
             const pos = chessModule._game_position(this._game, i);
@@ -590,11 +621,16 @@ class ChessBoard extends HTMLElement {
 
         chessModule._free_game(this._game);
         this._game = chessModule.ccall("init_game", "number", ["string"], [initialFen]);
-        if (white) this.setHeader("White", white);
-        if (black) this.setHeader("Black", black);
+
+        const skipOnUndo = new Set(["FEN", "SetUp", "PlyCount", "Result", "Termination", "ECO"]);
+        for (const [tag, val] of Object.entries(prevHeaders)) {
+            if (!skipOnUndo.has(tag) && val !== "") {
+                this.setHeader(tag, val);
+            }
+        }
 
         for (const san of movesToReplay) {
-            chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
+            this._replaySanMove(san);
         }
 
         this.setHeader("ECO", this.eco);
@@ -620,13 +656,21 @@ class ChessBoard extends HTMLElement {
             moves.push(chessModule.ccall("san_from_pos", "string", ["number"], [pos]));
         }
 
+        const headers = this._extractHeaders();
         const resignedCode = chessModule.ccall("resigned", "number", ["number"], [this._game]);
+        let forfeited = "";
+        if (headers.Termination && /^Forfeit on time/i.test(headers.Termination)) {
+            if (headers.Result === "0-1") forfeited = "w";
+            else if (headers.Result === "1-0") forfeited = "b";
+        }
         return {
             initialFen,
             moves,
-            white: this.getHeader("White"),
-            black: this.getHeader("Black"),
+            headers,
+            white: headers.White || this.getHeader("White"),
+            black: headers.Black || this.getHeader("Black"),
             resigned: resignedCode ? String.fromCharCode(resignedCode) : "",
+            forfeited,
             currentPosition: this._currentPosition,
             flipped: this.flipped,
         };
@@ -636,20 +680,35 @@ class ChessBoard extends HTMLElement {
         if (!state || !state.initialFen) return false;
         if (this._game) chessModule._free_game(this._game);
         this._game = chessModule.ccall("init_game", "number", ["string"], [state.initialFen]);
-        if (state.white) this.setHeader("White", state.white);
-        if (state.black) this.setHeader("Black", state.black);
 
         if (Array.isArray(state.moves)) {
             for (const san of state.moves) {
-                chessModule.ccall("move", "number", ["number", "string"], [this._game, san]);
+                this._replaySanMove(san);
             }
         }
 
         if (state.resigned === "w" || state.resigned === "b") {
             chessModule.ccall("resign", null, ["number", "number"], [this._game, state.resigned.charCodeAt(0)]);
+        } else if (state.forfeited === "w" || state.forfeited === "b") {
+            chessModule._forfeit_on_time(this._game, state.forfeited.charCodeAt(0));
         }
 
-        this.setHeader("ECO", this.eco);
+        const computedEco = this.eco;
+        if (computedEco) {
+            this.setHeader("ECO", computedEco);
+        }
+
+        // Restore all PGN headers (applied after moves so Result/Termination are preserved)
+        const skipHeaders = new Set(["FEN", "SetUp", "PlyCount"]);
+        const hdrs = state.headers && typeof state.headers === "object" ? state.headers : {};
+        for (const [tag, val] of Object.entries(hdrs)) {
+            if (skipHeaders.has(tag) || val === undefined || val === null || val === "") continue;
+            if (tag === "ECO" && val === "?" && computedEco && computedEco !== "?") continue;
+            this.setHeader(tag, String(val));
+        }
+        if (!hdrs.White && state.white) this.setHeader("White", state.white);
+        if (!hdrs.Black && state.black) this.setHeader("Black", state.black);
+
         const maxPos = this.length;
         this._currentPosition = typeof state.currentPosition === "number"
             ? Math.max(0, Math.min(maxPos, state.currentPosition))
