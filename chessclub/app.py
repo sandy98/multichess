@@ -445,6 +445,97 @@ async def about():
     return await _render_page("about.html")
 
 
+@app.get("/register")
+async def register_form():
+    if await app.current_user():
+        await app.redirect("/")
+        return b""
+    return await _render_page("register.html")
+
+
+@app.post("/register")
+@app.csrf_protect(redirect_to="/register", failure_msg="Invalid or missing CSRF token.")
+async def register_submit():
+    await _ensure_db()
+    if await app.current_user():
+        await app.redirect("/")
+        return b""
+
+    lang = _current_lang()
+    theme = _current_theme()
+    board_theme = _current_board_theme()
+
+    fullname = str(app.form.get("fullname", "") or "").strip()
+    nickname = str(app.form.get("nickname", "") or "").strip()
+    email = str(app.form.get("email", "") or "").strip().lower()
+    password = str(app.form.get("password", "") or "")
+    confirm_password = str(app.form.get("confirm_password", "") or "")
+
+    if not (fullname and nickname and email and password and confirm_password):
+        await app.flash(translate(lang, "flash_all_required"), "error")
+        await app.redirect("/register")
+        return b""
+
+    if "@" not in email or "." not in email.split("@")[-1]:
+        await app.flash(translate(lang, "flash_invalid_email"), "error")
+        await app.redirect("/register")
+        return b""
+
+    if len(password) < 4:
+        await app.flash(translate(lang, "flash_password_short"), "error")
+        await app.redirect("/register")
+        return b""
+
+    if password != confirm_password:
+        await app.flash(translate(lang, "flash_password_mismatch"), "error")
+        await app.redirect("/register")
+        return b""
+
+    if await User.filter(nickname=nickname):
+        await app.flash(translate(lang, "flash_nickname_taken"), "error")
+        await app.redirect("/register")
+        return b""
+
+    if await User.filter(email=email):
+        await app.flash(translate(lang, "flash_email_taken"), "error")
+        await app.redirect("/register")
+        return b""
+
+    try:
+        record = await User.create(
+            fullname=fullname,
+            nickname=nickname,
+            email=email,
+            role="user",
+            password_hash=hash_password(password),
+            pref_lang=lang,
+            pref_theme=theme,
+            pref_board_theme=board_theme,
+        )
+    except Exception as exc:
+        await app.flash(translate(lang, "flash_user_create_err", err=exc), "error")
+        await app.redirect("/register")
+        return b""
+
+    await app.login({
+        "id": record.id,
+        "fullname": record.fullname,
+        "nickname": record.nickname,
+        "email": record.email,
+        "role": record.role,
+    })
+    app.session["lang"] = lang
+    app.session["theme"] = theme
+    app.session["board_theme"] = board_theme
+    _set_pref_cookie(COOKIE_LANG, lang)
+    _set_pref_cookie(COOKIE_THEME, theme)
+    _set_pref_cookie(COOKIE_BOARD_THEME, board_theme)
+
+    await app.flash(translate(lang, "flash_registered", clubname=CLUB_NAME, name=record.fullname), "success")
+    await app.redirect("/")
+    return b""
+
+
 @app.post("/login")
 @app.csrf_protect(redirect_to="/", failure_msg="Invalid or missing CSRF token.")
 async def login():

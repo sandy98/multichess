@@ -59,7 +59,10 @@
                     <label for="login-pw">{{ t.nav_password }}</label>
                     <input id="login-pw" type="password" name="password" placeholder="{{ t.nav_password }}" required>
                 </div>
-                <button type="submit" class="btn">{{ t.nav_sign_in }}</button>
+                <div class="actions">
+                    <button type="submit" class="btn">{{ t.nav_sign_in }}</button>
+                    <a class="btn btn-nav-soft" href="/register">{{ t.nav_register }}</a>
+                </div>
             </form>
         </article>
         <article class="card">
