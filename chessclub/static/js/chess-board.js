@@ -159,6 +159,71 @@ const board_style = `
                 .rank5 .square:hover {
                     background-color: var(--light-bg);
                 }
+                .board-ctx-menu {
+                    position: fixed;
+                    z-index: 9999;
+                    min-width: 210px;
+                    padding: 0.55rem 0.65rem;
+                    border-radius: 10px;
+                    background: #1b2a22;
+                    color: #f4f1e8;
+                    border: 1px solid rgba(212, 175, 55, 0.45);
+                    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38);
+                    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+                    font-size: 0.86rem;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.45rem;
+                    user-select: none;
+                }
+                .board-ctx-menu[hidden] {
+                    display: none !important;
+                }
+                .board-ctx-row {
+                    display: flex;
+                    align-items: center;
+                    justify-content: space-between;
+                    gap: 0.5rem;
+                }
+                .board-ctx-row label {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.4rem;
+                    cursor: pointer;
+                    font-weight: 500;
+                }
+                .board-ctx-select {
+                    background: #122018;
+                    color: #f4f1e8;
+                    border: 1px solid rgba(212, 175, 55, 0.4);
+                    border-radius: 6px;
+                    padding: 0.22rem 0.45rem;
+                    font-size: 0.84rem;
+                    cursor: pointer;
+                }
+                .board-ctx-sep {
+                    height: 1px;
+                    background: rgba(255, 255, 255, 0.14);
+                    margin: 0.1rem 0;
+                }
+                .board-ctx-btn {
+                    width: 100%;
+                    text-align: left;
+                    background: transparent;
+                    color: #f4f1e8;
+                    border: 1px solid transparent;
+                    border-radius: 6px;
+                    padding: 0.35rem 0.5rem;
+                    font-size: 0.85rem;
+                    cursor: pointer;
+                    display: flex;
+                    align-items: center;
+                    gap: 0.45rem;
+                }
+                .board-ctx-btn:hover {
+                    background: rgba(212, 175, 55, 0.18);
+                    border-color: rgba(212, 175, 55, 0.35);
+                }
                 .rank5 .square button {
                     cursor: pointer;
                     background-color: transparent;
@@ -401,6 +466,21 @@ const board_template = `
                     </div>
                 </div>
             </dialog>
+            <div class="board-ctx-menu" id="board-ctx-menu" hidden>
+                <div class="board-ctx-row">
+                    <label for="ctx-theme-select" id="ctx-lbl-theme">Board look</label>
+                    <select id="ctx-theme-select" class="board-ctx-select"></select>
+                </div>
+                <div class="board-ctx-row">
+                    <label for="ctx-flip-chk">
+                        <input type="checkbox" id="ctx-flip-chk">
+                        <span id="ctx-lbl-flipped">Flipped</span>
+                    </label>
+                </div>
+                <div class="board-ctx-sep"></div>
+                <button type="button" class="board-ctx-btn" id="ctx-save-pgn">&#128190; <span id="ctx-lbl-pgn">Save as PGN</span></button>
+                <button type="button" class="board-ctx-btn" id="ctx-save-diagram">&#128444; <span id="ctx-lbl-diagram">Save as Diagram (PNG)</span></button>
+            </div>
             <dialog id="promotion-dialog">
                 <div class="promotion-file">
                     <div class="square dark" data-figure="Q">
@@ -862,11 +942,21 @@ class ChessBoard extends HTMLElement {
         this.reset_game(DEFAULT_FEN);
         const that = this;
         this.boundOnDblClick = this.onDblClick.bind(this);
+        this.boundOnContextMenu = this.onContextMenu.bind(this);
+        this.boundCloseCtxMenu = this.closeContextMenu.bind(this);
+        this.boundOnDocKeyDown = (ev) => {
+            if (ev.key === 'Escape') this.closeContextMenu();
+        };
         this.boundOnPointerDown = this.onPointerDown.bind(this);
         this.boundOnPointerMove = this.onPointerMove.bind(this);
         this.boundOnPointerUp = this.onPointerUp.bind(this);
 
-        this.shadowRoot.querySelector('div.board').addEventListener('dblclick', that.boundOnDblClick);
+        const boardDiv = this.shadowRoot.querySelector('div.board');
+        boardDiv.addEventListener('dblclick', that.boundOnDblClick);
+        boardDiv.addEventListener('contextmenu', that.boundOnContextMenu);
+        this.setupContextMenu();
+        window.addEventListener('pointerdown', that.boundCloseCtxMenu);
+        window.addEventListener('keydown', that.boundOnDocKeyDown);
         this.squares.forEach(sq => {
             // sq.addEventListener('click', that.boundOnClick);
             sq.addEventListener('pointerdown', that.boundOnPointerDown);
@@ -879,7 +969,13 @@ class ChessBoard extends HTMLElement {
 
     disconnectedCallback() {
         const that = this;
-        this.shadowRoot.querySelector('div.board').removeEventListener('dblclick', that.boundOnDblClick);
+        const boardDiv = this.shadowRoot.querySelector('div.board');
+        if (boardDiv) {
+            boardDiv.removeEventListener('dblclick', that.boundOnDblClick);
+            boardDiv.removeEventListener('contextmenu', that.boundOnContextMenu);
+        }
+        window.removeEventListener('pointerdown', that.boundCloseCtxMenu);
+        window.removeEventListener('keydown', that.boundOnDocKeyDown);
         this.squares.forEach(sq => {
             // sq.removeEventListener('click', that.boundOnClick);
             sq.removeEventListener('pointerdown', that.boundOnPointerDown);
@@ -887,6 +983,186 @@ class ChessBoard extends HTMLElement {
             sq.removeEventListener('pointerup', that.boundOnPointerUp);
         });
         console.log("ChessBoard closed.");
+    }
+
+    setupContextMenu() {
+        const menu = this.shadowRoot.querySelector('#board-ctx-menu');
+        if (!menu) return;
+        const themeSel = menu.querySelector('#ctx-theme-select');
+        const flipChk = menu.querySelector('#ctx-flip-chk');
+        const btnPgn = menu.querySelector('#ctx-save-pgn');
+        const btnDiagram = menu.querySelector('#ctx-save-diagram');
+
+        // Apply optional localized labels from data-ctx-* attributes
+        const lblTheme = menu.querySelector('#ctx-lbl-theme');
+        const lblFlip = menu.querySelector('#ctx-lbl-flipped');
+        const lblPgn = menu.querySelector('#ctx-lbl-pgn');
+        const lblDiagram = menu.querySelector('#ctx-lbl-diagram');
+        if (lblTheme && this.dataset.ctxTheme) lblTheme.textContent = this.dataset.ctxTheme;
+        if (lblFlip && this.dataset.ctxFlipped) lblFlip.textContent = this.dataset.ctxFlipped;
+        if (lblPgn && this.dataset.ctxSavePgn) lblPgn.textContent = this.dataset.ctxSavePgn;
+        if (lblDiagram && this.dataset.ctxSaveDiagram) lblDiagram.textContent = this.dataset.ctxSaveDiagram;
+
+        themeSel.replaceChildren();
+        for (const name of Object.keys(this.constructor.themes)) {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+            themeSel.appendChild(opt);
+        }
+
+        // Prevent clicks inside menu from triggering window pointerdown close
+        menu.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+
+        themeSel.addEventListener('change', (ev) => {
+            const next = ev.target.value;
+            this.theme = next;
+            this.dispatchEvent(new CustomEvent('boardthemechange', {
+                detail: { theme: next },
+                bubbles: true,
+                composed: true,
+            }));
+        });
+
+        flipChk.addEventListener('change', (ev) => {
+            this.flipped = Boolean(ev.target.checked);
+            this.dispatchEvent(new CustomEvent('flipchange', {
+                detail: { flipped: this.flipped },
+                bubbles: true,
+                composed: true,
+            }));
+        });
+
+        btnPgn.addEventListener('click', () => {
+            this.closeContextMenu();
+            this.savePgn();
+        });
+
+        btnDiagram.addEventListener('click', () => {
+            this.closeContextMenu();
+            this.saveDiagram();
+        });
+    }
+
+    onContextMenu(ev) {
+        ev.preventDefault();
+        const menu = this.shadowRoot.querySelector('#board-ctx-menu');
+        if (!menu) return;
+        const themeSel = menu.querySelector('#ctx-theme-select');
+        const flipChk = menu.querySelector('#ctx-flip-chk');
+        if (themeSel) themeSel.value = this.theme || 'wood';
+        if (flipChk) flipChk.checked = this.flipped;
+
+        menu.hidden = false;
+        const rect = menu.getBoundingClientRect();
+        const x = Math.min(ev.clientX, Math.max(8, window.innerWidth - rect.width - 8));
+        const y = Math.min(ev.clientY, Math.max(8, window.innerHeight - rect.height - 8));
+        menu.style.left = `${x}px`;
+        menu.style.top = `${y}px`;
+    }
+
+    closeContextMenu() {
+        const menu = this.shadowRoot?.querySelector('#board-ctx-menu');
+        if (menu && !menu.hidden) {
+            menu.hidden = true;
+        }
+    }
+
+    savePgn(filename) {
+        const pgnText = this.pgn || '';
+        if (!pgnText) return false;
+        let name = filename;
+        if (!name) {
+            const w = (this.getHeader('White') || 'White').replace(/[^a-zA-Z0-9_-]+/g, '_');
+            const b = (this.getHeader('Black') || 'Black').replace(/[^a-zA-Z0-9_-]+/g, '_');
+            name = `${w}_vs_${b}.pgn`;
+        }
+        const blob = new Blob([pgnText], { type: 'application/x-chess-pgn;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return true;
+    }
+
+    async saveDiagram(filename = 'chess-diagram.png') {
+        const sqSize = 64;
+        const pad = 26;
+        const boardPx = sqSize * 8;
+        const canvas = document.createElement('canvas');
+        canvas.width = boardPx + pad * 2;
+        canvas.height = boardPx + pad * 2;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return false;
+
+        const themeColors = this.constructor.themes[this.theme] || this.constructor.themes.wood;
+        const lightColor = themeColors.light;
+        const darkColor = themeColors.dark;
+
+        // Frame background
+        ctx.fillStyle = '#1b2a22';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const flipped = this.flipped;
+        const figures = this.piecePlacement;
+        const imagePromises = [];
+
+        for (let row = 0; row < 8; row++) {
+            for (let col = 0; col < 8; col++) {
+                const isLight = (row + col) % 2 === 0;
+                const x = pad + col * sqSize;
+                const y = pad + row * sqSize;
+                ctx.fillStyle = isLight ? lightColor : darkColor;
+                ctx.fillRect(x, y, sqSize, sqSize);
+
+                const idx = row * 8 + col;
+                const boardSq = idx ^ this._xor;
+                const piece = figures[boardSq];
+                if (piece && piece !== '0' && chessSet[piece]) {
+                    imagePromises.push(new Promise((resolve) => {
+                        const img = new Image();
+                        img.onload = () => {
+                            ctx.drawImage(img, x + 3, y + 3, sqSize - 6, sqSize - 6);
+                            resolve();
+                        };
+                        img.onerror = () => resolve();
+                        img.src = chessSet[piece];
+                    }));
+                }
+            }
+        }
+
+        // Board border
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pad - 1, pad - 1, boardPx + 2, boardPx + 2);
+
+        // Coordinates
+        ctx.fillStyle = '#f4f1e8';
+        ctx.font = 'bold 13px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const files = flipped ? ['h', 'g', 'f', 'e', 'd', 'c', 'b', 'a'] : ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+        const ranks = flipped ? ['1', '2', '3', '4', '5', '6', '7', '8'] : ['8', '7', '6', '5', '4', '3', '2', '1'];
+        for (let i = 0; i < 8; i++) {
+            ctx.fillText(files[i], pad + i * sqSize + sqSize / 2, pad + boardPx + pad / 2);
+            ctx.fillText(ranks[i], pad / 2, pad + i * sqSize + sqSize / 2);
+        }
+
+        await Promise.all(imagePromises);
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return true;
     }
 
     attributeChangedCallback(name, oldValue, newValue) {

@@ -352,6 +352,11 @@ function initPracticeRoom() {
     board.addEventListener('move', (ev) => {
         syncUI({ scrollPgnToBottom: true });
         saveState();
+        if (window.chessSounds) {
+            window.chessSounds.playForSan(board.san || ev.detail?.moveString, {
+                gameOver: Boolean(ev.detail && ev.detail.defined),
+            });
+        }
         if (ev.detail && ev.detail.defined) {
             stockfish.stop();
             setThinking(false);
@@ -373,6 +378,7 @@ function initPracticeRoom() {
         setThinking(false);
         syncUI();
         saveState();
+        if (window.chessSounds) window.chessSounds.playGameOver();
         const who = ev.detail && ev.detail.player === 'w' ? labels.whiteResigned : labels.blackResigned;
         showBanner(`${who} (${board.result})`);
     });

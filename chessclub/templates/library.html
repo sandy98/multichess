@@ -34,7 +34,12 @@
                 </div>
                 <span class="chess-loader-text">{{ t.practice_loading }}</span>
             </div>
-            <chess-board id="library-board" square-size="64" board-theme="{{ board_theme }}" style="display: none;"></chess-board>
+            <chess-board id="library-board" square-size="64" board-theme="{{ board_theme }}"
+                         data-ctx-theme="{{ t.ctx_board_theme }}"
+                         data-ctx-flipped="{{ t.ctx_flipped }}"
+                         data-ctx-save-pgn="{{ t.ctx_save_pgn }}"
+                         data-ctx-save-diagram="{{ t.ctx_save_diagram }}"
+                         style="display: none;"></chess-board>
         </div>
 
         <section class="card practice-panel">

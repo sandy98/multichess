@@ -6,6 +6,7 @@ import json
 import random
 import time
 from pathlib import Path
+from typing import Any
 
 from countries import (
     DEFAULT_AVATAR,
@@ -39,6 +40,8 @@ PREF_COOKIE_MAX_AGE = 365 * 24 * 3600  # 1 year
 COOKIE_LANG = "4k_lang"
 COOKIE_THEME = "4k_theme"
 COOKIE_BOARD_THEME = "4k_board_theme"
+COOKIE_SOUND = "4k_sound"
+DEFAULT_SOUND = True
 THEME_NAV_COLORS = {
     "chessy-light": {"bg": "#163f2a", "fg": "#f7f5ef", "sel": "#d4af37"},
     "chessy-dark": {"bg": "#0e1f16", "fg": "#edeae1", "sel": "#d4af37"},
@@ -67,6 +70,7 @@ class User(OxiModel):
     pref_lang: str = Field(default="", max_length=8, show_in_list=False, editable=False)
     pref_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
     pref_board_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
+    pref_sound: str = Field(default="1", max_length=4, show_in_list=False, editable=False)
 
 
 Country = make_country_model(db)
@@ -90,6 +94,7 @@ async def _ensure_db() -> None:
         ("pref_lang", "TEXT DEFAULT ''"),
         ("pref_theme", "TEXT DEFAULT ''"),
         ("pref_board_theme", "TEXT DEFAULT ''"),
+        ("pref_sound", "TEXT DEFAULT '1'"),
         ("elo", f"INTEGER DEFAULT {DEFAULT_ELO}"),
         ("country_code", f"TEXT DEFAULT '{DEFAULT_COUNTRY_CODE}'"),
         ("avatar", f"TEXT DEFAULT '{DEFAULT_AVATAR}'"),
@@ -246,6 +251,23 @@ def _current_board_theme() -> str:
     return board_theme
 
 
+def _current_sound() -> bool:
+    raw = app.session.get("sound")
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, str) and raw in ("0", "1"):
+        val = raw == "1"
+        app.session["sound"] = val
+        return val
+    cookie_val = app.get_cookie(COOKIE_SOUND)
+    if cookie_val in ("0", "1"):
+        val = cookie_val == "1"
+    else:
+        val = DEFAULT_SOUND
+    app.session["sound"] = val
+    return val
+
+
 def _ensure_guest_number() -> str:
     num = app.session.get("guest_num")
     if not num:
@@ -254,7 +276,7 @@ def _ensure_guest_number() -> str:
     return str(num)
 
 
-async def _get_countries() -> tuple[list, dict[str, object]]:
+async def _get_countries() -> tuple[list[Any], dict[str, Any]]:
     """Return (ordered_countries_list, {code: Country}) with INT always first."""
     all_countries = await Country.all(order_by="name")
     ordered = sorted(
@@ -367,6 +389,7 @@ async def _render_page(template_name: str, **context):
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
+    sound_enabled = _current_sound()
     logged_user, session_user = await _resolve_session_user(lang)
     is_admin = bool(logged_user and logged_user.get("role") == "admin")
     bundle = get_bundle(lang, clubname=CLUB_NAME)
@@ -385,6 +408,10 @@ async def _render_page(template_name: str, **context):
     nav_palette = THEME_NAV_COLORS[theme]
     context.setdefault("theme", theme)
     context.setdefault("board_theme", board_theme)
+    context.setdefault("sound_enabled", "1" if sound_enabled else "0")
+    context.setdefault("sound_checked", "checked" if sound_enabled else "")
+    for bt in SUPPORTED_BOARD_THEMES:
+        context.setdefault(f"sel_board_{bt}", "selected" if board_theme == bt else "")
     context.setdefault("nav_bg_color", nav_palette["bg"])
     context.setdefault("nav_fg_color", nav_palette["fg"])
     context.setdefault("nav_sel_color", nav_palette["sel"])
@@ -427,6 +454,18 @@ async def set_board_theme(board_theme: str):
         app.session["board_theme"] = bt
         _set_pref_cookie(COOKIE_BOARD_THEME, bt)
         await _save_user_pref("pref_board_theme", bt)
+    return b"ok"
+
+
+@app.get("/set-sound/<state>")
+async def set_sound(state: str):
+    s = state.strip().lower()
+    if s in ("1", "on", "true", "0", "off", "false"):
+        enabled = s in ("1", "on", "true")
+        flag = "1" if enabled else "0"
+        app.session["sound"] = enabled
+        _set_pref_cookie(COOKIE_SOUND, flag)
+        await _save_user_pref("pref_sound", flag)
     return b"ok"
 
 
@@ -641,6 +680,8 @@ async def register_submit():
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
+    sound_enabled = _current_sound()
+    sound_flag = "1" if sound_enabled else "0"
     _, by_code = await _get_countries()
 
     fullname = str(app.form.get("fullname", "") or "").strip()
@@ -698,6 +739,7 @@ async def register_submit():
             pref_lang=lang,
             pref_theme=theme,
             pref_board_theme=board_theme,
+            pref_sound=sound_flag,
         )
     except Exception as exc:
         await app.flash(translate(lang, "flash_user_create_err", err=exc), "error")
@@ -714,9 +756,11 @@ async def register_submit():
     app.session["lang"] = lang
     app.session["theme"] = theme
     app.session["board_theme"] = board_theme
+    app.session["sound"] = sound_enabled
     _set_pref_cookie(COOKIE_LANG, lang)
     _set_pref_cookie(COOKIE_THEME, theme)
     _set_pref_cookie(COOKIE_BOARD_THEME, board_theme)
+    _set_pref_cookie(COOKIE_SOUND, sound_flag)
 
     await app.flash(translate(lang, "flash_registered", clubname=CLUB_NAME, name=record.fullname), "success")
     await app.redirect("/")
@@ -806,6 +850,7 @@ async def login():
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
+    sound_enabled = _current_sound()
     identifier = str(app.form.get("identifier", "") or "").strip()
     password = str(app.form.get("password", "") or "")
     matches = await User.filter(email=identifier)
@@ -838,15 +883,22 @@ async def login():
         else:
             updates["pref_board_theme"] = board_theme
 
+        if record.pref_sound in ("0", "1"):
+            sound_enabled = record.pref_sound == "1"
+        else:
+            updates["pref_sound"] = "1" if sound_enabled else "0"
+
         if updates:
             await record.update(**updates)
 
         app.session["lang"] = lang
         app.session["theme"] = theme
         app.session["board_theme"] = board_theme
+        app.session["sound"] = sound_enabled
         _set_pref_cookie(COOKIE_LANG, lang)
         _set_pref_cookie(COOKIE_THEME, theme)
         _set_pref_cookie(COOKIE_BOARD_THEME, board_theme)
+        _set_pref_cookie(COOKIE_SOUND, "1" if sound_enabled else "0")
 
         await app.flash(translate(lang, "flash_welcome", name=record.fullname), "success")
         await app.redirect("/")
@@ -862,11 +914,13 @@ async def logout():
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
+    sound_enabled = _current_sound()
     await app.logout()
-    # Preserve user's language, UI theme, and board look across logout
+    # Preserve user's language, UI theme, board look, and sound setting across logout
     app.session["lang"] = lang
     app.session["theme"] = theme
     app.session["board_theme"] = board_theme
+    app.session["sound"] = sound_enabled
     await app.flash(translate(lang, "flash_signed_out"), "info")
     await app.redirect("/")
     return b""

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}" data-theme="{{ theme }}">
+<html lang="{{ lang }}" data-theme="{{ theme }}" data-board-theme="{{ board_theme }}" data-sound-enabled="{{ sound_enabled }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&display=swap">
     <link rel="stylesheet" href="/css/styles.css?v={{ asset_v }}">
     <script src="https://unpkg.com/@esavoretti/flexmenu" type="module"></script>
+    <script src="/js/chess-sounds.js?v={{ asset_v }}"></script>
     <script src="/js/index.js?v={{ asset_v }}" type="module"></script>
     {#block extra_head #}{#endblock #}
 </head>
@@ -73,19 +74,63 @@
                     </form>
                 {% endif %}
                 <div class="oxi-nav-prefs">
-                    <select id="lang-select" class="oxi-nav-select" aria-label="{{ t.nav_lang_label }}" title="{{ t.nav_lang_label }}">
-                        <option value="en" {{ sel_lang_en }}>EN</option>
-                        <option value="es" {{ sel_lang_es }}>ES</option>
-                        <option value="it" {{ sel_lang_it }}>IT</option>
-                    </select>
-                    <select id="theme-select" class="oxi-nav-select" aria-label="{{ t.nav_theme_label }}" title="{{ t.nav_theme_label }}">
-                        <option value="chessy-light" {{ sel_theme_light }}>&#9728; {{ t.theme_light }}</option>
-                        <option value="chessy-dark" {{ sel_theme_dark }}>&#9790; {{ t.theme_dark }}</option>
-                    </select>
+                    <button type="button" id="btn-open-prefs" class="oxi-nav-btn oxi-nav-prefs-btn" aria-label="{{ t.nav_prefs }}" title="{{ t.nav_prefs }}">
+                        &#9881; <span class="oxi-nav-prefs-lbl">{{ t.nav_prefs }}</span>
+                    </button>
                 </div>
             </div>
         </flex-menu>
     </nav>
+
+    <dialog id="prefs-dialog" class="prefs-dialog" aria-labelledby="prefs-dialog-title">
+        <div class="prefs-dialog-header">
+            <h2 id="prefs-dialog-title">&#9881; {{ t.prefs_title }}</h2>
+            <button type="button" class="prefs-dialog-close" id="btn-close-prefs-x" aria-label="{{ t.prefs_close }}">&times;</button>
+        </div>
+        <div class="prefs-dialog-body">
+            <div class="oxi-field">
+                <label for="lang-select">{{ t.nav_lang_label }}</label>
+                <select id="lang-select">
+                    <option value="en" {{ sel_lang_en }}>English (EN)</option>
+                    <option value="es" {{ sel_lang_es }}>Español (ES)</option>
+                    <option value="it" {{ sel_lang_it }}>Italiano (IT)</option>
+                </select>
+            </div>
+            <div class="oxi-field">
+                <label for="theme-select">{{ t.nav_theme_label }}</label>
+                <select id="theme-select">
+                    <option value="chessy-light" {{ sel_theme_light }}>&#9728; {{ t.theme_light }}</option>
+                    <option value="chessy-dark" {{ sel_theme_dark }}>&#9790; {{ t.theme_dark }}</option>
+                </select>
+            </div>
+            <div class="oxi-field">
+                <label for="prefs-board-theme">{{ t.practice_board_theme }}</label>
+                <div class="prefs-board-row">
+                    <span class="prefs-board-swatch" id="prefs-board-swatch" aria-hidden="true"></span>
+                    <select id="prefs-board-theme">
+                        <option value="wood" {{ sel_board_wood }}>Wood</option>
+                        <option value="green" {{ sel_board_green }}>Green</option>
+                        <option value="blue" {{ sel_board_blue }}>Blue</option>
+                        <option value="acqua" {{ sel_board_acqua }}>Acqua</option>
+                        <option value="teal" {{ sel_board_teal }}>Teal</option>
+                    </select>
+                </div>
+            </div>
+            <div class="oxi-field">
+                <div class="prefs-sound-row">
+                    <label class="prefs-sound-toggle" for="prefs-sound-toggle">
+                        <input type="checkbox" id="prefs-sound-toggle" {{ sound_checked }}>
+                        <span><strong>{{ t.prefs_sounds }}</strong></span>
+                    </label>
+                    <button type="button" class="btn btn-nav-soft btn-sm" id="btn-test-sound">&#9834; {{ t.prefs_sounds_test }}</button>
+                </div>
+                <small class="prefs-sound-desc">{{ t.prefs_sounds_desc }}</small>
+            </div>
+        </div>
+        <div class="prefs-dialog-footer">
+            <button type="button" class="btn btn-sm" id="btn-close-prefs">{{ t.prefs_close }}</button>
+        </div>
+    </dialog>
 
     <main class="oxi-main">
         {{ flashes_html|safe }}

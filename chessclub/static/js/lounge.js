@@ -834,6 +834,9 @@ function initPlayLounge() {
             try {
                 board.goLast();
                 await board.move(mv.uci || mv.san);
+                if (window.chessSounds) {
+                    window.chessSounds.playForSan(mv.san || board.san, { gameOver: false });
+                }
             } finally {
                 applyingRemoteMove = false;
             }
@@ -875,6 +878,7 @@ function initPlayLounge() {
         }
 
         updateTableChrome({ flashBanner: true });
+        if (window.chessSounds) window.chessSounds.playGameOver();
     };
 
     // ------------------------------------------------------------------
@@ -1102,6 +1106,11 @@ function initPlayLounge() {
         if (!currentTable || currentTable.status !== 'playing') return;
         if (myRole !== 'w' && myRole !== 'b') return;
         if (!ev.detail || ev.detail.player !== myRole) return;
+        if (window.chessSounds) {
+            window.chessSounds.playForSan(board.san || ev.detail.moveString, {
+                gameOver: Boolean(ev.detail.defined),
+            });
+        }
 
         const isDefined = Boolean(ev.detail.defined);
         wsSend({

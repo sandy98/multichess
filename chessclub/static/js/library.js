@@ -258,7 +258,16 @@ function initLibraryRoom() {
     // Navigation buttons
     document.getElementById('btn-first').addEventListener('click', () => board.goFirst());
     document.getElementById('btn-prev').addEventListener('click', () => board.goPrev());
-    document.getElementById('btn-next').addEventListener('click', () => board.goNext());
+    document.getElementById('btn-next').addEventListener('click', () => {
+        if (board.currentPosition < board.length) {
+            board.goNext();
+            if (window.chessSounds) {
+                window.chessSounds.playForSan(board.san, {
+                    gameOver: board.currentPosition === board.length && board.defined,
+                });
+            }
+        }
+    });
     document.getElementById('btn-last').addEventListener('click', () => board.goLast());
 
     // Flip

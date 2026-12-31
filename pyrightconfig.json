@@ -1,0 +1,12 @@
+{
+  "venvPath": "chessclub",
+  "venv": ".venv",
+  "extraPaths": [
+    "chessclub",
+    "python_client"
+  ],
+  "exclude": [
+    "**/.venv",
+    "**/__pycache__"
+  ]
+}

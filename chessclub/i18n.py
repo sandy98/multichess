@@ -237,6 +237,17 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "profile_avatar_upload": "Or upload your own picture",
         "profile_save": "Save Profile",
         "flash_profile_saved": "Your profile has been updated.",
+        # Preferences Panel & Board Context Menu
+        "nav_prefs": "Preferences",
+        "prefs_title": "Preferences",
+        "prefs_sounds": "Board Sounds",
+        "prefs_sounds_desc": "Play subtle clicks for moves, captures, castling, and game end.",
+        "prefs_sounds_test": "Test",
+        "prefs_close": "Done",
+        "ctx_board_theme": "Board look",
+        "ctx_flipped": "Flipped",
+        "ctx_save_pgn": "Save as PGN",
+        "ctx_save_diagram": "Save as Diagram (PNG)",
     },
     "es": {
         "lang_code": "es",
@@ -468,6 +479,17 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "profile_avatar_upload": "O subí tu propia foto",
         "profile_save": "Guardar Perfil",
         "flash_profile_saved": "Tu perfil fue actualizado.",
+        # Preferences Panel & Board Context Menu
+        "nav_prefs": "Preferencias",
+        "prefs_title": "Preferencias",
+        "prefs_sounds": "Sonidos del tablero",
+        "prefs_sounds_desc": "Reproducir clics suaves al mover, capturar, enrocar y finalizar.",
+        "prefs_sounds_test": "Probar",
+        "prefs_close": "Listo",
+        "ctx_board_theme": "Estilo de tablero",
+        "ctx_flipped": "Girado",
+        "ctx_save_pgn": "Guardar como PGN",
+        "ctx_save_diagram": "Guardar como Diagrama (PNG)",
     },
     "it": {
         "lang_code": "it",
@@ -699,6 +721,17 @@ TRANSLATIONS: dict[str, dict[str, str]] = {
         "profile_avatar_upload": "Oppure carica la tua foto",
         "profile_save": "Salva Profilo",
         "flash_profile_saved": "Il tuo profilo è stato aggiornato.",
+        # Preferences Panel & Board Context Menu
+        "nav_prefs": "Preferenze",
+        "prefs_title": "Preferenze",
+        "prefs_sounds": "Suoni della scacchiera",
+        "prefs_sounds_desc": "Riproduci clic leggeri per mosse, catture, arrocco e fine partita.",
+        "prefs_sounds_test": "Prova",
+        "prefs_close": "Fatto",
+        "ctx_board_theme": "Stile scacchiera",
+        "ctx_flipped": "Ruotata",
+        "ctx_save_pgn": "Salva come PGN",
+        "ctx_save_diagram": "Salva come Diagramma (PNG)",
     },
 }
 
