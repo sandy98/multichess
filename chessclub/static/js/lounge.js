@@ -417,11 +417,32 @@ function initPlayLounge() {
                         : t.creator_color_pref === 'b'
                         ? '♟'
                         : '♞';
-                title.textContent = `${colorIcon} ${t.creator_name}`;
+                const iconSpan = document.createElement('span');
+                iconSpan.textContent = `${colorIcon} `;
+                const userSpan = document.createElement('span');
+                userSpan.textContent = t.creator_name || '?';
+                title.appendChild(iconSpan);
+                title.appendChild(userSpan);
+                if (window.hydrateUserInfo && t.creator_key) {
+                    window.hydrateUserInfo(userSpan, t.creator_key);
+                }
             } else {
                 const wName = t.white ? t.white.name : '?';
                 const bName = t.black ? t.black.name : '?';
-                title.textContent = `♙ ${wName}  vs  ♟ ${bName}`;
+                const wWrap = document.createElement('span');
+                wWrap.textContent = `♙ ${wName}`;
+                const vsSpan = document.createElement('span');
+                vsSpan.className = 'lounge-vs-sep';
+                vsSpan.textContent = ' vs ';
+                const bWrap = document.createElement('span');
+                bWrap.textContent = `♟ ${bName}`;
+                title.appendChild(wWrap);
+                title.appendChild(vsSpan);
+                title.appendChild(bWrap);
+                if (window.hydrateUserInfo) {
+                    if (t.white && t.white.key) window.hydrateUserInfo(wWrap, t.white.key);
+                    if (t.black && t.black.key) window.hydrateUserInfo(bWrap, t.black.key);
+                }
             }
 
             const badges = document.createElement('div');
@@ -527,7 +548,20 @@ function initPlayLounge() {
 
             const match = document.createElement('div');
             match.className = 'lounge-recent-match';
-            match.textContent = `♙ ${g.white} vs ♟ ${g.black}`;
+            const wSpan = document.createElement('span');
+            wSpan.textContent = `♙ ${g.white}`;
+            const vsSpan = document.createElement('span');
+            vsSpan.className = 'lounge-vs-sep';
+            vsSpan.textContent = ' vs ';
+            const bSpan = document.createElement('span');
+            bSpan.textContent = `♟ ${g.black}`;
+            match.appendChild(wSpan);
+            match.appendChild(vsSpan);
+            match.appendChild(bSpan);
+            if (window.hydrateUserInfo) {
+                if (g.white_key) window.hydrateUserInfo(wSpan, g.white_key);
+                if (g.black_key) window.hydrateUserInfo(bSpan, g.black_key);
+            }
 
             const sub = document.createElement('div');
             sub.className = 'lounge-recent-sub';

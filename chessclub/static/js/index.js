@@ -140,6 +140,42 @@ window.changeChessLang = function (lang) {
         .catch(() => window.location.reload());
 };
 
+const _userInfoCache = new Map();
+
+window.hydrateUserInfo = function (containerEl, playerKey) {
+    if (!containerEl || typeof playerKey !== 'string') return;
+    const match = playerKey.match(/^user:(\d+)$/);
+    if (!match) return;
+    const uid = match[1];
+    const applyHtml = (markup) => {
+        if (markup && containerEl.isConnected) {
+            containerEl.innerHTML = markup;
+        }
+    };
+    if (_userInfoCache.has(uid)) {
+        const cached = _userInfoCache.get(uid);
+        if (typeof cached === 'string') {
+            applyHtml(cached);
+        } else if (cached && typeof cached.then === 'function') {
+            cached.then(applyHtml);
+        }
+        return;
+    }
+    const req = fetch(`/api/userinfo/${encodeURIComponent(uid)}`, { credentials: 'same-origin' })
+        .then((res) => (res.ok ? res.text() : ''))
+        .then((markup) => {
+            const clean = markup.trim();
+            _userInfoCache.set(uid, clean);
+            return clean;
+        })
+        .catch(() => {
+            _userInfoCache.delete(uid);
+            return '';
+        });
+    _userInfoCache.set(uid, req);
+    req.then(applyHtml);
+};
+
 window.addEventListener('DOMContentLoaded', () => {
     const currentTheme = document.documentElement.dataset.theme || 'chessy-light';
     window.applyChessTheme(currentTheme, false);

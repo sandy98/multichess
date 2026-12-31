@@ -592,6 +592,30 @@ async def saved_lounge_games(year: int, month: int):
         return b""
     return ("\n\n".join(pgns) + "\n").encode("utf-8")
 
+@app.get("/api/userinfo/<user_id:int>", content_type="text/html; charset=utf-8")
+async def api_userinfo(user_id: int):
+    await _ensure_db()
+    record = await User.get(user_id)
+    if record is None:
+        return b""
+    _, countries_by_code = await _get_countries()
+    cc = record.country_code if (record.country_code and record.country_code in countries_by_code) else DEFAULT_COUNTRY_CODE
+    c_obj = countries_by_code.get(cc) or countries_by_code.get(DEFAULT_COUNTRY_CODE)
+    flag_svg = c_obj.flag_svg if c_obj else ""
+    c_name = html.escape(c_obj.name if c_obj else "International")
+    av_src = resolve_avatar_src(record.avatar)
+    elo_val = int(record.elo) if record.elo is not None else DEFAULT_ELO
+    snippet = (
+        f'<span class="user-badge-inline" data-user-id="{record.id}">'
+        f'<img class="avatar-sm" src="{av_src}" alt="">'
+        f'<span class="user-badge-flag" title="{c_name}">{flag_svg}</span>'
+        f'<span class="user-badge-name">{html.escape(record.fullname)}</span>'
+        f'<span class="user-badge-elo">({elo_val})</span>'
+        "</span>"
+    )
+    return snippet.encode("utf-8")
+
+
 @app.get("/api/lounge/games", content_type="application/json; charset=utf-8")
 async def lounge_games_list():
     await _ensure_db()
