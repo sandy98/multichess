@@ -1178,6 +1178,9 @@ function initPlayLounge() {
                     if (currentTable && currentTable.id === data.table_id) {
                         currentTable.draw_offer = data.by;
                         updateTableChrome();
+                        if ((myRole === 'w' || myRole === 'b') && data.by && data.by !== myRole) {
+                            if (window.chessSounds?.playOffer) window.chessSounds.playOffer();
+                        }
                     }
                     break;
 
@@ -1187,6 +1190,9 @@ function initPlayLounge() {
                         updateTableChrome();
                         if (data.by !== myRole) {
                             showToast(L.drawDeclined);
+                            if ((myRole === 'w' || myRole === 'b') && window.chessSounds?.playDeclined) {
+                                window.chessSounds.playDeclined();
+                            }
                         }
                     }
                     break;
@@ -1195,6 +1201,9 @@ function initPlayLounge() {
                     if (currentTable && currentTable.id === data.table_id) {
                         currentTable.rematch_offer = data.by;
                         updateTableChrome();
+                        if ((myRole === 'w' || myRole === 'b') && data.by && data.by !== myRole) {
+                            if (window.chessSounds?.playOffer) window.chessSounds.playOffer();
+                        }
                     }
                     break;
 
@@ -1218,6 +1227,14 @@ function initPlayLounge() {
                 case 'table_chat':
                     if (currentTable && currentTable.id === data.table_id && data.msg) {
                         appendChatMessage(tableChatLog, data.msg);
+                        if (
+                            (myRole === 'w' || myRole === 'b') &&
+                            (data.msg.role === 'w' || data.msg.role === 'b') &&
+                            data.msg.role !== myRole &&
+                            window.chessSounds?.playMessage
+                        ) {
+                            window.chessSounds.playMessage();
+                        }
                     }
                     break;
 

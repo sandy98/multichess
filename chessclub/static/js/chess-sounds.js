@@ -120,6 +120,55 @@
         osc2.stop(now + 0.26);
     };
 
+    // Soft musical tone helper for opponent notifications
+    const scheduleTone = (ctx, t, { freq = 660, endFreq = null, gain = 0.14, dur = 0.14, type = 'sine' } = {}) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        if (endFreq && endFreq !== freq) {
+            osc.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+        }
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(gain, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.015);
+    };
+
+    // Warm rising two-note chime for incoming draw or rematch offers
+    const playOffer = (force = false) => {
+        if (!force && !isEnabled()) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        scheduleTone(ctx, now, { freq: 659.25, gain: 0.15, dur: 0.14, type: 'sine' });
+        scheduleTone(ctx, now, { freq: 1318.5, gain: 0.04, dur: 0.11, type: 'triangle' });
+        scheduleTone(ctx, now + 0.105, { freq: 880.0, gain: 0.17, dur: 0.2, type: 'sine' });
+        scheduleTone(ctx, now + 0.105, { freq: 1760.0, gain: 0.045, dur: 0.15, type: 'triangle' });
+    };
+
+    // Subtle descending two-note cue when opponent declines an offer
+    const playDeclined = (force = false) => {
+        if (!force && !isEnabled()) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        scheduleTone(ctx, now, { freq: 659.25, gain: 0.11, dur: 0.11, type: 'sine' });
+        scheduleTone(ctx, now + 0.095, { freq: 523.25, gain: 0.11, dur: 0.15, type: 'sine' });
+    };
+
+    // Soft wooden-bell ping for an incoming table chat message from the opponent
+    const playMessage = (force = false) => {
+        if (!force && !isEnabled()) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        scheduleTone(ctx, now, { freq: 783.99, endFreq: 740.0, gain: 0.13, dur: 0.12, type: 'sine' });
+        scheduleTone(ctx, now, { freq: 1567.98, gain: 0.035, dur: 0.075, type: 'triangle' });
+    };
+
     const playForSan = (san, { gameOver = false } = {}) => {
         if (!isEnabled()) return;
         const s = String(san || '').trim();
@@ -146,6 +195,9 @@
         playCapture,
         playCastle,
         playGameOver,
+        playOffer,
+        playDeclined,
+        playMessage,
         playForSan,
         playPreview,
     };
