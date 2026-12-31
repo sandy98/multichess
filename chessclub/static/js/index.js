@@ -142,6 +142,14 @@ window.changeChessLang = function (lang) {
 
 const _userInfoCache = new Map();
 
+window.invalidateUserInfo = function (playerKey) {
+    if (typeof playerKey !== 'string') return;
+    const match = playerKey.match(/^user:(\d+)$/);
+    if (match) {
+        _userInfoCache.delete(match[1]);
+    }
+};
+
 window.hydrateUserInfo = function (containerEl, playerKey) {
     if (!containerEl || typeof playerKey !== 'string') return;
     const match = playerKey.match(/^user:(\d+)$/);

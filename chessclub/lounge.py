@@ -16,6 +16,8 @@ from typing import Any
 from oxi.model import Field, OxiModel
 from oxi.tina.websocket import WebSocket, WSDisconnection
 
+from elo import MIN_RATED_PLIES, calculate_fide_game_elo
+
 DEFAULT_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 # Time control presets: code -> (base_seconds, increment_seconds)
@@ -43,6 +45,17 @@ def _pgn_date() -> str:
     return datetime.datetime.now(datetime.timezone.utc).strftime("%Y.%m.%d")
 
 
+def _parse_user_id(player_key: str | None) -> int | None:
+    if not player_key or not isinstance(player_key, str):
+        return None
+    if not player_key.startswith("user:"):
+        return None
+    try:
+        return int(player_key.split(":", 1)[1])
+    except (TypeError, ValueError):
+        return None
+
+
 def _build_pgn(table: "LoungeTable") -> str:
     """Build a clean standard PGN string from server-tracked moves and metadata."""
     white = (table.white["name"] if table.white else "White").replace('"', "'")
@@ -58,6 +71,12 @@ def _build_pgn(table: "LoungeTable") -> str:
         f'[Result "{result}"]',
         f'[TimeControl "{table.time_control}"]',
     ]
+    w_elo = table.white_elo or (int(table.white.get("elo") or 0) if table.white else 0)
+    b_elo = table.black_elo or (int(table.black.get("elo") or 0) if table.black else 0)
+    if w_elo > 0:
+        headers.append(f'[WhiteElo "{w_elo}"]')
+    if b_elo > 0:
+        headers.append(f'[BlackElo "{b_elo}"]')
     if table.eco and table.eco != "?":
         headers.append(f'[ECO "{table.eco}"]')
     if table.initial_fen and table.initial_fen != DEFAULT_FEN:
@@ -91,6 +110,11 @@ def make_saved_game_model(db):
         black_name: str = Field(required=True, max_length=120, label="Black")
         black_key: str = Field(default="", max_length=80, label="Black Key")
         time_control: str = Field(default="5+0", max_length=32, label="Time Control")
+        rated: int = Field(default=0, label="Rated")
+        white_elo: int = Field(default=0, label="White ELO")
+        black_elo: int = Field(default=0, label="Black ELO")
+        white_elo_variation: int = Field(default=0, label="White ELO Variation")
+        black_elo_variation: int = Field(default=0, label="Black ELO Variation")
         result: str = Field(default="*", max_length=16, label="Result")
         reason: str = Field(default="", max_length=64, label="Reason")
         eco: str = Field(default="", max_length=16, label="ECO")
@@ -154,6 +178,12 @@ class LoungeTable:
     time_control: str
     base_ms: int
     inc_ms: int
+    creator_info: dict[str, Any] | None = None
+    rated: bool = False
+    white_elo: int = 0
+    black_elo: int = 0
+    white_elo_variation: int = 0
+    black_elo_variation: int = 0
     status: str = "waiting"  # "waiting" | "playing" | "finished"
     white: dict[str, Any] | None = None
     black: dict[str, Any] | None = None
@@ -210,6 +240,7 @@ class LoungeTable:
             "creator_color_pref": self.creator_color_pref,
             "time_control": self.time_control,
             "is_timed": self.is_timed,
+            "rated": self.rated,
             "white": self.white,
             "black": self.black,
             "white_ms": w_ms,
@@ -231,6 +262,11 @@ class LoungeTable:
             "creator_color_pref": self.creator_color_pref,
             "time_control": self.time_control,
             "is_timed": self.is_timed,
+            "rated": self.rated,
+            "white_elo": self.white_elo,
+            "black_elo": self.black_elo,
+            "white_elo_variation": self.white_elo_variation,
+            "black_elo_variation": self.black_elo_variation,
             "base_ms": self.base_ms,
             "inc_ms": self.inc_ms,
             "white": self.white,
@@ -261,8 +297,9 @@ class LoungeTable:
 class LoungeManager:
     """In-memory Play Lounge coordinator with SQLite persistence for finished games."""
 
-    def __init__(self, saved_game_model) -> None:
+    def __init__(self, saved_game_model, user_model=None) -> None:
         self.SavedGame = saved_game_model
+        self.User = user_model
         self.clients: dict[str, ClientConn] = {}
         self.tables: dict[str, LoungeTable] = {}
         self.lobby_chat: deque = deque(maxlen=MAX_CHAT_HISTORY)
@@ -359,6 +396,11 @@ class LoungeManager:
                 "black": g.black_name,
                 "black_key": g.black_key,
                 "time_control": g.time_control,
+                "rated": bool(getattr(g, "rated", 0)),
+                "white_elo": int(getattr(g, "white_elo", 0) or 0),
+                "black_elo": int(getattr(g, "black_elo", 0) or 0),
+                "white_elo_variation": int(getattr(g, "white_elo_variation", 0) or 0),
+                "black_elo_variation": int(getattr(g, "black_elo_variation", 0) or 0),
                 "result": g.result,
                 "reason": g.reason,
                 "eco": g.eco,
@@ -382,6 +424,11 @@ class LoungeManager:
             "white": g.white_name,
             "black": g.black_name,
             "time_control": g.time_control,
+            "rated": bool(getattr(g, "rated", 0)),
+            "white_elo": int(getattr(g, "white_elo", 0) or 0),
+            "black_elo": int(getattr(g, "black_elo", 0) or 0),
+            "white_elo_variation": int(getattr(g, "white_elo_variation", 0) or 0),
+            "black_elo_variation": int(getattr(g, "black_elo_variation", 0) or 0),
             "result": g.result,
             "reason": g.reason,
             "eco": g.eco,
@@ -408,6 +455,11 @@ class LoungeManager:
                 black_name=table.black["name"],
                 black_key=table.black["key"],
                 time_control=table.time_control,
+                rated=1 if table.rated else 0,
+                white_elo=table.white_elo,
+                black_elo=table.black_elo,
+                white_elo_variation=table.white_elo_variation if table.rated else 0,
+                black_elo_variation=table.black_elo_variation if table.rated else 0,
                 result=table.result or "*",
                 reason=table.reason or "",
                 eco=table.eco or "",
@@ -476,6 +528,91 @@ class LoungeManager:
             },
         )
 
+    async def _settle_rated_elo(self, table: LoungeTable) -> None:
+        """Apply FIDE standard ELO updates for eligible rated games.
+
+        Rules enforced:
+        - Only rated, timed games between two distinct registered users.
+        - Games with fewer than MIN_RATED_PLIES (< 2 plies) are aborted / unrated.
+        - Updates both users in SQLite and syncs live ClientConn ELOs.
+        """
+        table.white_elo_variation = 0
+        table.black_elo_variation = 0
+        if table.white and not table.white.get("is_guest") and table.white.get("elo"):
+            table.white_elo = int(table.white["elo"])
+        if table.black and not table.black.get("is_guest") and table.black.get("elo"):
+            table.black_elo = int(table.black["elo"])
+
+        if not table.rated:
+            return
+
+        w_uid = _parse_user_id(table.white["key"]) if table.white else None
+        b_uid = _parse_user_id(table.black["key"]) if table.black else None
+        if (
+            not table.is_timed
+            or len(table.moves) < MIN_RATED_PLIES
+            or table.result not in ("1-0", "0-1", "1/2-1/2")
+            or w_uid is None
+            or b_uid is None
+            or w_uid == b_uid
+            or self.User is None
+        ):
+            table.rated = False
+            return
+
+        w_user = await self.User.get(w_uid)
+        b_user = await self.User.get(b_uid)
+        if w_user is None or b_user is None:
+            table.rated = False
+            return
+
+        w_elo = int(w_user.elo) if w_user.elo is not None else 1600
+        b_elo = int(b_user.elo) if b_user.elo is not None else 1600
+        w_games = int(getattr(w_user, "rated_games", 0) or 0)
+        b_games = int(getattr(b_user, "rated_games", 0) or 0)
+        w_peak = int(getattr(w_user, "peak_elo", None) or w_elo)
+        b_peak = int(getattr(b_user, "peak_elo", None) or b_elo)
+
+        upd = calculate_fide_game_elo(
+            w_elo,
+            b_elo,
+            table.result,
+            white_rated_games=w_games,
+            black_rated_games=b_games,
+            white_peak_elo=w_peak,
+            black_peak_elo=b_peak,
+        )
+
+        await w_user.update(
+            elo=upd.white_after,
+            rated_games=w_games + 1,
+            peak_elo=max(w_peak, upd.white_after),
+        )
+        await b_user.update(
+            elo=upd.black_after,
+            rated_games=b_games + 1,
+            peak_elo=max(b_peak, upd.black_after),
+        )
+
+        table.white_elo = upd.white_before
+        table.black_elo = upd.black_before
+        table.white_elo_variation = upd.white_delta
+        table.black_elo_variation = upd.black_delta
+        if table.white is not None:
+            table.white["elo"] = upd.white_after
+        if table.black is not None:
+            table.black["elo"] = upd.black_after
+
+        # Sync live ELO on all active WebSocket connections for both players
+        w_key = table.white["key"] if table.white else ""
+        b_key = table.black["key"] if table.black else ""
+        async with self._lock:
+            for c in self.clients.values():
+                if c.player_key == w_key:
+                    c.elo = upd.white_after
+                elif c.player_key == b_key:
+                    c.elo = upd.black_after
+
     async def _finish_table(self, table: LoungeTable, result: str, reason: str) -> None:
         if table.status == "finished":
             return
@@ -490,6 +627,7 @@ class LoungeManager:
         table.finished_at = _utc_now_iso()
         table.finished_mono = time.monotonic()
 
+        await self._settle_rated_elo(table)
         saved_id = await self._persist_finished_game(table)
         await self._broadcast_table(
             table.id,
@@ -502,6 +640,13 @@ class LoungeManager:
                 "black_ms": table.black_ms,
                 "pgn": table.pgn,
                 "saved_game_id": saved_id,
+                "rated": table.rated,
+                "white_elo": table.white_elo,
+                "black_elo": table.black_elo,
+                "white_elo_variation": table.white_elo_variation,
+                "black_elo_variation": table.black_elo_variation,
+                "white_elo_after": table.white.get("elo") if table.white else None,
+                "black_elo_after": table.black.get("elo") if table.black else None,
             },
         )
         await self._broadcast_lobby_update()
@@ -647,6 +792,9 @@ class LoungeManager:
         base_sec, inc_sec = TIME_CONTROLS[tc]
         base_ms = base_sec * 1000
         inc_ms = inc_sec * 1000
+        wants_rated = bool(data.get("rated", False))
+        # Only signed-in users on timed controls can create rated games
+        is_rated = wants_rated and (not conn.is_guest) and (base_ms > 0)
 
         async with self._lock:
             # Remove any existing waiting table by this player to avoid clutter
@@ -671,6 +819,8 @@ class LoungeManager:
                 time_control=tc,
                 base_ms=base_ms,
                 inc_ms=inc_ms,
+                creator_info=creator_info,
+                rated=is_rated,
                 white=creator_info if color_pref == "w" else None,
                 black=creator_info if color_pref == "b" else None,
                 white_ms=base_ms,
@@ -716,10 +866,12 @@ class LoungeManager:
                 if table.creator_key == conn.player_key:
                     # Creator re-entering their own waiting room
                     conn.table_id = table.id
+                elif table.rated and conn.is_guest:
+                    err_msg = "rated_requires_account"
                 else:
                     # Seat opponent & start the game!
                     joiner_info = conn.public_info()
-                    creator_info = table.white or table.black or {
+                    creator_info = table.white or table.black or table.creator_info or {
                         "key": table.creator_key,
                         "name": table.creator_name,
                         "nickname": table.creator_name,
@@ -738,6 +890,8 @@ class LoungeManager:
                         else:
                             table.white = joiner_info
                             table.black = creator_info
+                    table.white_elo = int(table.white.get("elo") or 0) if table.white else 0
+                    table.black_elo = int(table.black.get("elo") or 0) if table.black else 0
                     table.status = "playing"
                     table.turn = "w"
                     table.white_ms = table.base_ms
@@ -994,18 +1148,29 @@ class LoungeManager:
             new_id = secrets.token_hex(4)
             while new_id in self.tables:
                 new_id = secrets.token_hex(4)
-            # Swap colors for fairness
+            # Swap colors for fairness and carry forward updated ratings & rated flag
+            new_white = dict(old_table.black)  # type: ignore[arg-type]
+            new_black = dict(old_table.white)  # type: ignore[arg-type]
+            rematch_rated = bool(
+                old_table.rated
+                and old_table.is_timed
+                and not new_white.get("is_guest")
+                and not new_black.get("is_guest")
+            )
             new_table = LoungeTable(
                 id=new_id,
-                creator_key=old_table.black["key"],  # type: ignore[index]
-                creator_name=old_table.black["name"],  # type: ignore[index]
+                creator_key=new_white["key"],
+                creator_name=new_white["name"],
                 creator_color_pref="w",
                 time_control=old_table.time_control,
                 base_ms=old_table.base_ms,
                 inc_ms=old_table.inc_ms,
+                rated=rematch_rated,
+                white_elo=int(new_white.get("elo") or 0),
+                black_elo=int(new_black.get("elo") or 0),
                 status="playing",
-                white=old_table.black,
-                black=old_table.white,
+                white=new_white,
+                black=new_black,
                 white_ms=old_table.base_ms,
                 black_ms=old_table.base_ms,
                 turn="w",

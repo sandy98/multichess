@@ -80,7 +80,13 @@ function initPlayLounge() {
         },
         tableNotFound: root.dataset.tableNotFound || 'Table not found.',
         tableCancelled: root.dataset.tableCancelled || 'Table was cancelled.',
+        rated: root.dataset.rated || 'Rated',
+        casual: root.dataset.casual || 'Casual',
+        ratedGuestHint: root.dataset.ratedGuestHint || 'Sign in to play rated games.',
+        ratedUntimedHint: root.dataset.ratedUntimedHint || 'Untimed games are always casual.',
+        ratedRequiresAccount: root.dataset.ratedRequiresAccount || 'Only signed-in members can join rated games.',
     };
+    const isAuthenticated = root.dataset.isAuthenticated === '1';
 
     // Header & views
     const wsStatusEl = document.getElementById('lounge-ws-status');
@@ -94,6 +100,8 @@ function initPlayLounge() {
     const createForm = document.getElementById('create-table-form');
     const tcSelect = document.getElementById('tc-select');
     const colorSelect = document.getElementById('color-select');
+    const ratedToggle = document.getElementById('rated-toggle');
+    const ratedHintEl = document.getElementById('rated-hint');
     const tablesListEl = document.getElementById('lounge-tables-list');
     const tablesCountEl = document.getElementById('lounge-tables-count');
     const lobbyChatLog = document.getElementById('lobby-chat-log');
@@ -107,14 +115,17 @@ function initPlayLounge() {
     const playerTopFlag = document.getElementById('player-top-flag');
     const playerTopName = document.getElementById('player-top-name');
     const playerTopElo = document.getElementById('player-top-elo');
+    const playerTopDelta = document.getElementById('player-top-delta');
     const clockTopEl = document.getElementById('clock-top');
     const playerBottomIcon = document.getElementById('player-bottom-icon');
     const playerBottomFlag = document.getElementById('player-bottom-flag');
     const playerBottomName = document.getElementById('player-bottom-name');
     const playerBottomElo = document.getElementById('player-bottom-elo');
+    const playerBottomDelta = document.getElementById('player-bottom-delta');
     const clockBottomEl = document.getElementById('clock-bottom');
 
     const tcBadgeEl = document.getElementById('table-tc-badge');
+    const ratedBadgeEl = document.getElementById('table-rated-badge');
     const roleBadgeEl = document.getElementById('table-role-badge');
     const ecoBadgeEl = document.getElementById('table-eco');
     const spectatorsBadgeEl = document.getElementById('table-spectators-badge');
@@ -228,6 +239,50 @@ function initPlayLounge() {
     };
 
     const tcLabel = (tc) => (tc === 'untimed' ? L.tcUntimed : tc);
+
+    const formatEloDelta = (delta) => {
+        const n = Number(delta || 0);
+        if (n > 0) return `+${n}`;
+        if (n < 0) return `${n}`;
+        return '±0';
+    };
+
+    const createDeltaSpan = (delta) => {
+        const n = Number(delta || 0);
+        const span = document.createElement('span');
+        span.className = `lounge-elo-delta ${n > 0 ? 'is-pos' : n < 0 ? 'is-neg' : 'is-zero'}`;
+        span.textContent = formatEloDelta(n);
+        return span;
+    };
+
+    let userWantsRated = isAuthenticated;
+    const syncRatedControl = () => {
+        if (!ratedToggle) return;
+        const guest = !isAuthenticated || (me && me.is_guest);
+        if (guest) {
+            ratedToggle.checked = false;
+            ratedToggle.disabled = true;
+            if (ratedHintEl) {
+                ratedHintEl.textContent = L.ratedGuestHint;
+                ratedHintEl.hidden = false;
+            }
+            return;
+        }
+        if (tcSelect && tcSelect.value === 'untimed') {
+            ratedToggle.checked = false;
+            ratedToggle.disabled = true;
+            if (ratedHintEl) {
+                ratedHintEl.textContent = L.ratedUntimedHint;
+                ratedHintEl.hidden = false;
+            }
+            return;
+        }
+        ratedToggle.disabled = false;
+        ratedToggle.checked = userWantsRated;
+        if (ratedHintEl) {
+            ratedHintEl.hidden = true;
+        }
+    };
 
     const setBanner = (text, { flash = false } = {}) => {
         bannerEl.classList.remove('is-flashing');
@@ -453,6 +508,11 @@ function initPlayLounge() {
             tcB.textContent = tcLabel(t.time_control);
             badges.appendChild(tcB);
 
+            const rB = document.createElement('span');
+            rB.className = `oxi-badge ${t.rated ? 'lounge-pill-rated' : 'lounge-pill-casual'}`;
+            rB.textContent = t.rated ? `★ ${L.rated}` : L.casual;
+            badges.appendChild(rB);
+
             const stB = document.createElement('span');
             stB.className = `oxi-badge lounge-pill-${t.status}`;
             stB.textContent = t.status === 'waiting' ? L.statusWaiting : L.statusPlaying;
@@ -507,9 +567,15 @@ function initPlayLounge() {
                     joinBtn.type = 'button';
                     joinBtn.className = 'btn btn-sm';
                     joinBtn.textContent = L.join;
-                    joinBtn.addEventListener('click', () => {
-                        wsSend({ type: 'join_table', table_id: t.id });
-                    });
+                    const guestBlocked = Boolean(t.rated && (!isAuthenticated || (me && me.is_guest)));
+                    if (guestBlocked) {
+                        joinBtn.disabled = true;
+                        joinBtn.title = L.ratedRequiresAccount;
+                    } else {
+                        joinBtn.addEventListener('click', () => {
+                            wsSend({ type: 'join_table', table_id: t.id });
+                        });
+                    }
                     actions.appendChild(joinBtn);
                 }
             } else if (t.status === 'playing') {
@@ -556,8 +622,14 @@ function initPlayLounge() {
             const bSpan = document.createElement('span');
             bSpan.textContent = `♟ ${g.black}`;
             match.appendChild(wSpan);
+            if (g.rated) {
+                match.appendChild(createDeltaSpan(g.white_elo_variation));
+            }
             match.appendChild(vsSpan);
             match.appendChild(bSpan);
+            if (g.rated) {
+                match.appendChild(createDeltaSpan(g.black_elo_variation));
+            }
             if (window.hydrateUserInfo) {
                 if (g.white_key) window.hydrateUserInfo(wSpan, g.white_key);
                 if (g.black_key) window.hydrateUserInfo(bSpan, g.black_key);
@@ -570,6 +642,13 @@ function initPlayLounge() {
             resBadge.className = 'oxi-badge';
             resBadge.textContent = g.result || '*';
             sub.appendChild(resBadge);
+
+            if (g.rated) {
+                const rBadge = document.createElement('span');
+                rBadge.className = 'oxi-badge lounge-pill-rated';
+                rBadge.textContent = `★ ${L.rated}`;
+                sub.appendChild(rBadge);
+            }
 
             const tcB = document.createElement('span');
             tcB.className = 'lounge-row-meta';
@@ -637,7 +716,7 @@ function initPlayLounge() {
         return { w, b };
     };
 
-    const renderPlayerSlot = (iconEl, flagEl, nameEl, eloEl, player, color) => {
+    const renderPlayerSlot = (iconEl, flagEl, nameEl, eloEl, deltaEl, player, color, deltaValue) => {
         iconEl.classList.toggle('is-white', color === 'w');
         iconEl.classList.toggle('is-black', color === 'b');
 
@@ -677,6 +756,19 @@ function initPlayLounge() {
                 eloEl.hidden = true;
             }
         }
+
+        if (deltaEl) {
+            if (deltaValue !== null && deltaValue !== undefined && player && !player.is_guest) {
+                const n = Number(deltaValue || 0);
+                deltaEl.textContent = formatEloDelta(n);
+                deltaEl.classList.remove('is-pos', 'is-neg', 'is-zero');
+                deltaEl.classList.add(n > 0 ? 'is-pos' : n < 0 ? 'is-neg' : 'is-zero');
+                deltaEl.hidden = false;
+            } else {
+                deltaEl.textContent = '';
+                deltaEl.hidden = true;
+            }
+        }
     };
 
     const renderPlayerBars = () => {
@@ -688,8 +780,20 @@ function initPlayLounge() {
         const topPlayer = topColor === 'w' ? currentTable.white : currentTable.black;
         const bottomPlayer = bottomColor === 'w' ? currentTable.white : currentTable.black;
 
-        renderPlayerSlot(playerTopIcon, playerTopFlag, playerTopName, playerTopElo, topPlayer, topColor);
-        renderPlayerSlot(playerBottomIcon, playerBottomFlag, playerBottomName, playerBottomElo, bottomPlayer, bottomColor);
+        const showDelta = currentTable.status === 'finished' && Boolean(currentTable.rated);
+        const topDelta = showDelta
+            ? topColor === 'w'
+                ? currentTable.white_elo_variation
+                : currentTable.black_elo_variation
+            : null;
+        const bottomDelta = showDelta
+            ? bottomColor === 'w'
+                ? currentTable.white_elo_variation
+                : currentTable.black_elo_variation
+            : null;
+
+        renderPlayerSlot(playerTopIcon, playerTopFlag, playerTopName, playerTopElo, playerTopDelta, topPlayer, topColor, topDelta);
+        renderPlayerSlot(playerBottomIcon, playerBottomFlag, playerBottomName, playerBottomElo, playerBottomDelta, bottomPlayer, bottomColor, bottomDelta);
 
         renderClocks();
     };
@@ -743,6 +847,13 @@ function initPlayLounge() {
         const isPlayer = myRole === 'w' || myRole === 'b';
 
         tcBadgeEl.textContent = tcLabel(t.time_control);
+
+        if (ratedBadgeEl) {
+            ratedBadgeEl.textContent = t.rated ? `★ ${L.rated}` : L.casual;
+            ratedBadgeEl.classList.toggle('lounge-pill-rated', Boolean(t.rated));
+            ratedBadgeEl.classList.toggle('lounge-pill-casual', !t.rated);
+            ratedBadgeEl.hidden = false;
+        }
 
         if (myRole === 'w') {
             roleBadgeEl.textContent = `♙ ${L.colorWhite}`;
@@ -926,6 +1037,23 @@ function initPlayLounge() {
         currentTable.draw_offer = null;
         currentTable.clock_running = false;
         currentTable.saved_game_id = data.saved_game_id || null;
+        if (typeof data.rated === 'boolean') currentTable.rated = data.rated;
+        currentTable.white_elo_variation = Number(data.white_elo_variation || 0);
+        currentTable.black_elo_variation = Number(data.black_elo_variation || 0);
+        if (data.white_elo_after != null && currentTable.white) {
+            currentTable.white.elo = data.white_elo_after;
+        }
+        if (data.black_elo_after != null && currentTable.black) {
+            currentTable.black.elo = data.black_elo_after;
+        }
+        if (data.rated && window.invalidateUserInfo) {
+            if (currentTable.white && currentTable.white.key) {
+                window.invalidateUserInfo(currentTable.white.key);
+            }
+            if (currentTable.black && currentTable.black.key) {
+                window.invalidateUserInfo(currentTable.black.key);
+            }
+        }
         if (data.pgn) currentTable.pgn = data.pgn;
 
         syncClockBaselines(data.white_ms, data.black_ms);
@@ -993,6 +1121,7 @@ function initPlayLounge() {
             switch (data.type) {
                 case 'welcome':
                     me = data.me;
+                    syncRatedControl();
                     renderLobby(data.lobby);
                     renderChatList(lobbyChatLog, data.lobby?.chat || []);
                     renderRecentGames(data.lobby?.recent_games || []);
@@ -1015,6 +1144,13 @@ function initPlayLounge() {
                     break;
 
                 case 'recent_games_update':
+                    if (window.invalidateUserInfo && Array.isArray(data.recent_games) && data.recent_games.length > 0) {
+                        const latest = data.recent_games[0];
+                        if (latest && latest.rated) {
+                            if (latest.white_key) window.invalidateUserInfo(latest.white_key);
+                            if (latest.black_key) window.invalidateUserInfo(latest.black_key);
+                        }
+                    }
                     renderRecentGames(data.recent_games || []);
                     break;
 
@@ -1093,6 +1229,8 @@ function initPlayLounge() {
                             showView('lobby');
                             setUrlTableParam('');
                         }
+                    } else if (data.code === 'rated_requires_account') {
+                        showToast(L.ratedRequiresAccount);
                     }
                     break;
             }
@@ -1212,12 +1350,25 @@ function initPlayLounge() {
     // UI Event Listeners
     // ------------------------------------------------------------------
 
+    if (tcSelect) {
+        tcSelect.addEventListener('change', syncRatedControl);
+    }
+    if (ratedToggle) {
+        ratedToggle.addEventListener('change', () => {
+            if (!ratedToggle.disabled) {
+                userWantsRated = ratedToggle.checked;
+            }
+        });
+    }
+    syncRatedControl();
+
     createForm.addEventListener('submit', (ev) => {
         ev.preventDefault();
         wsSend({
             type: 'create_table',
             time_control: tcSelect.value,
             color: colorSelect.value,
+            rated: Boolean(ratedToggle && !ratedToggle.disabled && ratedToggle.checked),
         });
     });
 

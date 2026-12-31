@@ -1996,6 +1996,86 @@ dialog.library-dialog::backdrop {
     font-size: 0.88em;
 }
 
+/* Rated / Casual lounge controls & FIDE ELO variation badges */
+.lounge-rated-field {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+}
+
+.lounge-rated-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    font-weight: 600;
+    margin: 0;
+}
+
+.lounge-rated-toggle input:disabled + span {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.lounge-rated-hint {
+    font-size: 0.78rem;
+    color: var(--oxi-muted);
+}
+
+.lounge-pill-rated {
+    background: rgba(212, 175, 55, 0.18);
+    color: #9a7410;
+    border-color: rgba(212, 175, 55, 0.45);
+    font-weight: 600;
+}
+
+[data-theme="chessy-dark"] .lounge-pill-rated {
+    color: #f0d066;
+    background: rgba(212, 175, 55, 0.2);
+}
+
+.lounge-pill-casual {
+    opacity: 0.8;
+}
+
+.lounge-elo-delta {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.05rem 0.35rem;
+    border-radius: 999px;
+    line-height: 1.25;
+}
+
+.lounge-elo-delta[hidden] {
+    display: none;
+}
+
+.lounge-elo-delta.is-pos {
+    color: #166534;
+    background: rgba(34, 197, 94, 0.16);
+}
+
+.lounge-elo-delta.is-neg {
+    color: #991b1b;
+    background: rgba(239, 68, 68, 0.16);
+}
+
+.lounge-elo-delta.is-zero {
+    color: var(--oxi-muted);
+    background: rgba(128, 128, 128, 0.14);
+}
+
+[data-theme="chessy-dark"] .lounge-elo-delta.is-pos {
+    color: #86efac;
+    background: rgba(34, 197, 94, 0.22);
+}
+
+[data-theme="chessy-dark"] .lounge-elo-delta.is-neg {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.22);
+}
+
 
 
 

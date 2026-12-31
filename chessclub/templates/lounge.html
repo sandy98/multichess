@@ -62,7 +62,13 @@
      data-reason-repetition="{{ t.lounge_reason_repetition }}"
      data-reason-50-moves="{{ t.lounge_reason_50_moves }}"
      data-table-not-found="{{ t.lounge_table_not_found }}"
-     data-table-cancelled="{{ t.lounge_table_cancelled }}">
+     data-table-cancelled="{{ t.lounge_table_cancelled }}"
+     data-is-authenticated="{% if is_authenticated %}1{% else %}0{% endif %}"
+     data-rated="{{ t.lounge_rated }}"
+     data-casual="{{ t.lounge_casual }}"
+     data-rated-guest-hint="{{ t.lounge_rated_guest_hint }}"
+     data-rated-untimed-hint="{{ t.lounge_rated_untimed_hint }}"
+     data-rated-requires-account="{{ t.lounge_rated_requires_account }}">
 
     <div class="practice-header">
         <h1>&#9818; {{ t.lounge_heading }}</h1>
@@ -104,6 +110,13 @@
                             <option value="w">&#9817; {{ t.lounge_color_white }}</option>
                             <option value="b">&#9823; {{ t.lounge_color_black }}</option>
                         </select>
+                    </div>
+                    <div class="oxi-field lounge-rated-field" style="margin-bottom: 0;">
+                        <label class="lounge-rated-toggle" for="rated-toggle">
+                            <input type="checkbox" id="rated-toggle" name="rated" {% if is_authenticated %}checked{% else %}disabled{% endif %}>
+                            <span>&#9733; {{ t.lounge_rated }}</span>
+                        </label>
+                        <small id="rated-hint" class="lounge-rated-hint" {% if is_authenticated %}hidden{% endif %}>{{ t.lounge_rated_guest_hint }}</small>
                     </div>
                     <button type="submit" class="btn" id="btn-create-table">{{ t.lounge_create_btn }}</button>
                 </form>
@@ -153,6 +166,7 @@
                         <span class="lounge-player-flag" id="player-top-flag"></span>
                         <span class="lounge-player-name" id="player-top-name">&mdash;</span>
                         <span class="lounge-player-elo" id="player-top-elo" hidden></span>
+                        <span class="lounge-elo-delta" id="player-top-delta" hidden></span>
                     </div>
                     <div class="lounge-clock" id="clock-top">--:--</div>
                 </div>
@@ -178,6 +192,7 @@
                         <span class="lounge-player-flag" id="player-bottom-flag"></span>
                         <span class="lounge-player-name" id="player-bottom-name">&mdash;</span>
                         <span class="lounge-player-elo" id="player-bottom-elo" hidden></span>
+                        <span class="lounge-elo-delta" id="player-bottom-delta" hidden></span>
                     </div>
                     <div class="lounge-clock" id="clock-bottom">--:--</div>
                 </div>
@@ -187,6 +202,7 @@
                 <div class="practice-status-bar">
                     <div class="actions">
                         <span class="oxi-badge" id="table-tc-badge">&#9201; 5+0</span>
+                        <span class="oxi-badge" id="table-rated-badge" hidden></span>
                         <span class="oxi-badge" id="table-role-badge" hidden></span>
                         <span class="oxi-badge" id="table-eco" hidden></span>
                         <span class="oxi-badge" id="table-spectators-badge" hidden>&#128065; 0</span>

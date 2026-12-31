@@ -65,6 +65,8 @@ class User(OxiModel):
     role: str = Field(default="user", choices=["user", "admin"], label="Role")
     password_hash: str = Field(required=True, show_in_list=False, editable=False)
     elo: int = Field(default=DEFAULT_ELO, label="ELO")
+    rated_games: int = Field(default=0, label="Rated Games", show_in_list=False, editable=False)
+    peak_elo: int = Field(default=DEFAULT_ELO, label="Peak ELO", show_in_list=False, editable=False)
     country_code: str = Field(default=DEFAULT_COUNTRY_CODE, max_length=8, label="Country")
     avatar: str = Field(field_type="textarea", default=DEFAULT_AVATAR, show_in_list=False, editable=False)
     pref_lang: str = Field(default="", max_length=8, show_in_list=False, editable=False)
@@ -75,7 +77,7 @@ class User(OxiModel):
 
 Country = make_country_model(db)
 SavedGame = make_saved_game_model(db)
-lounge_manager = LoungeManager(SavedGame)
+lounge_manager = LoungeManager(SavedGame, user_model=User)
 
 
 _db_ready = False
@@ -96,6 +98,8 @@ async def _ensure_db() -> None:
         ("pref_board_theme", "TEXT DEFAULT ''"),
         ("pref_sound", "TEXT DEFAULT '1'"),
         ("elo", f"INTEGER DEFAULT {DEFAULT_ELO}"),
+        ("rated_games", "INTEGER DEFAULT 0"),
+        ("peak_elo", f"INTEGER DEFAULT {DEFAULT_ELO}"),
         ("country_code", f"TEXT DEFAULT '{DEFAULT_COUNTRY_CODE}'"),
         ("avatar", f"TEXT DEFAULT '{DEFAULT_AVATAR}'"),
     )
@@ -103,6 +107,8 @@ async def _ensure_db() -> None:
         if col not in existing_cols:
             await db.execute(f"ALTER TABLE users ADD COLUMN {col} {col_def}")
     await db.execute(f"UPDATE users SET elo = {DEFAULT_ELO} WHERE elo IS NULL")
+    await db.execute("UPDATE users SET rated_games = 0 WHERE rated_games IS NULL")
+    await db.execute(f"UPDATE users SET peak_elo = COALESCE(elo, {DEFAULT_ELO}) WHERE peak_elo IS NULL")
     await db.execute(
         f"UPDATE users SET country_code = '{DEFAULT_COUNTRY_CODE}' "
         "WHERE country_code IS NULL OR country_code = ''"
@@ -112,6 +118,23 @@ async def _ensure_db() -> None:
         "WHERE avatar IS NULL OR avatar = ''"
     )
     await SavedGame.create_table()
+    # Idempotently migrate lounge_games for rated games & FIDE ELO variations
+    existing_game_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(lounge_games)")}
+    game_migrations = (
+        ("rated", "INTEGER DEFAULT 0"),
+        ("white_elo", "INTEGER DEFAULT 0"),
+        ("black_elo", "INTEGER DEFAULT 0"),
+        ("white_elo_variation", "INTEGER DEFAULT 0"),
+        ("black_elo_variation", "INTEGER DEFAULT 0"),
+    )
+    for col, col_def in game_migrations:
+        if col not in existing_game_cols:
+            await db.execute(f"ALTER TABLE lounge_games ADD COLUMN {col} {col_def}")
+    await db.execute("UPDATE lounge_games SET rated = 0 WHERE rated IS NULL")
+    await db.execute("UPDATE lounge_games SET white_elo = 0 WHERE white_elo IS NULL")
+    await db.execute("UPDATE lounge_games SET black_elo = 0 WHERE black_elo IS NULL")
+    await db.execute("UPDATE lounge_games SET white_elo_variation = 0 WHERE white_elo_variation IS NULL")
+    await db.execute("UPDATE lounge_games SET black_elo_variation = 0 WHERE black_elo_variation IS NULL")
     if await User.count() == 0:
         await User.create(
             fullname="Lonely User",
