@@ -306,6 +306,10 @@ class LoungeManager:
         self._lock = asyncio.Lock()
         self._clock_task: asyncio.Task | None = None
         self._chat_seq = 0
+        self._on_timed_game_finished = None
+
+    def set_on_timed_game_finished(self, callback) -> None:
+        self._on_timed_game_finished = callback
 
     def start_background_tasks(self) -> None:
         if self._clock_task is None or self._clock_task.done():
@@ -340,6 +344,79 @@ class LoungeManager:
                 if uid is not None:
                     ids.add(uid)
         return ids
+
+    def is_playing_timed(self, user_id: int) -> bool:
+        """Return True if the user is currently playing an active timed game."""
+        key = f"user:{user_id}"
+        for table in self.tables.values():
+            if table.status == "playing" and table.is_timed and table.player_color(key) is not None:
+                return True
+        return False
+
+    async def notify_user(self, user_id: int, payload: dict[str, Any]) -> bool:
+        """Push a JSON payload to all active Lounge WebSocket connections for a user."""
+        key = f"user:{user_id}"
+        async with self._lock:
+            targets = [c for c in self.clients.values() if c.player_key == key]
+        if not targets:
+            return False
+        await asyncio.gather(*(c.send_json_safe(payload) for c in targets), return_exceptions=True)
+        return True
+
+    async def create_challenge_table(
+        self,
+        challenger_info: dict[str, Any],
+        opponent_info: dict[str, Any],
+        time_control: str = "untimed",
+        color_pref: str = "random",
+        rated: bool = False,
+    ) -> LoungeTable:
+        """Create a started LoungeTable from an accepted direct challenge."""
+        tc = time_control if time_control in TIME_CONTROLS else "untimed"
+        cp = color_pref if color_pref in ("w", "b", "random") else "random"
+        base_sec, inc_sec = TIME_CONTROLS[tc]
+        base_ms = base_sec * 1000
+        inc_ms = inc_sec * 1000
+        is_rated = bool(rated) and base_ms > 0
+
+        if cp == "w":
+            white_info, black_info = challenger_info, opponent_info
+        elif cp == "b":
+            white_info, black_info = opponent_info, challenger_info
+        else:
+            if random.choice([True, False]):
+                white_info, black_info = challenger_info, opponent_info
+            else:
+                white_info, black_info = opponent_info, challenger_info
+
+        async with self._lock:
+            table_id = secrets.token_hex(4)
+            while table_id in self.tables:
+                table_id = secrets.token_hex(4)
+            table = LoungeTable(
+                id=table_id,
+                creator_key=challenger_info["key"],
+                creator_name=challenger_info["name"],
+                creator_color_pref=cp,
+                time_control=tc,
+                base_ms=base_ms,
+                inc_ms=inc_ms,
+                creator_info=challenger_info,
+                rated=is_rated,
+                status="playing",
+                white=white_info,
+                black=black_info,
+                white_elo=int(white_info.get("elo") or 0),
+                black_elo=int(black_info.get("elo") or 0),
+                white_ms=base_ms,
+                black_ms=base_ms,
+                turn="w",
+                last_clock_ts=time.monotonic() if base_ms > 0 else None,
+            )
+            self.tables[table_id] = table
+
+        await self._broadcast_lobby_update()
+        return table
 
     def _table_spectators(self, table: LoungeTable) -> list[dict[str, Any]]:
         seen: dict[str, dict[str, Any]] = {}
@@ -662,6 +739,19 @@ class LoungeManager:
         await self._broadcast_lobby_update()
         recent = await self.list_recent_games()
         await self._broadcast_all({"type": "recent_games_update", "recent_games": recent})
+
+        # Flush any deferred notifications for players who just finished a timed game
+        if table.is_timed and self._on_timed_game_finished is not None:
+            finished_uids: list[int] = []
+            for seat in (table.white, table.black):
+                uid = _parse_user_id(seat["key"] if seat else None)
+                if uid is not None and not self.is_playing_timed(uid):
+                    finished_uids.append(uid)
+            if finished_uids:
+                try:
+                    await self._on_timed_game_finished(finished_uids)
+                except Exception:
+                    pass
 
     async def _clock_loop(self) -> None:
         while True:

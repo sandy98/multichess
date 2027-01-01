@@ -58,6 +58,9 @@
                         {{ session_user.country_flag_svg|safe }}
                         <span>{{ session_user.fullname }}</span>
                     </a>
+                    <button type="button" id="btn-open-notifs" class="oxi-nav-btn oxi-nav-notif-btn" aria-label="{{ t.notif_title }}" title="{{ t.notif_title }}">
+                        &#128276;<span id="nav-notif-badge" class="nav-notif-badge" hidden>0</span>
+                    </button>
                     <a class="oxi-nav-btn" href="/logout">{{ t.nav_logout }}</a>
                 {% else %}
                     <span class="oxi-nav-user" title="{{ session_user.nickname }}">&#9822; {{ session_user.fullname }}</span>
@@ -141,6 +144,75 @@
         <span class="oxi-footer-center">&#9822; {{ clubname }} &mdash; {{ t.footer_tagline }}</span>
         <span class="oxi-footer-right">{{ t.footer_powered_by }} v.{{ version }}</span>
     </footer>
+
+    {% if is_authenticated %}
+    <div id="notif-popup-stack" class="notif-popup-stack" aria-live="polite"
+         data-msg-from="{{ t.notif_msg_from }}"
+         data-defy-from="{{ t.notif_defy_from }}"
+         data-defy-accepted="{{ t.notif_defy_accepted }}"
+         data-defy-declined="{{ t.notif_defy_declined }}"
+         data-accept="{{ t.notif_accept }}"
+         data-decline="{{ t.notif_decline }}"
+         data-reply="{{ t.notif_reply }}"
+         data-open-table="{{ t.notif_open_table }}"
+         data-mark-read="{{ t.notif_mark_read }}"
+         data-dismiss="{{ t.notif_dismiss }}"
+         data-empty="{{ t.notif_empty }}"
+         data-status-accepted="{{ t.notif_status_accepted }}"
+         data-status-declined="{{ t.notif_status_declined }}"
+         data-status-pending="{{ t.notif_status_pending }}"
+         data-tc-untimed="{{ t.lounge_tc_untimed }}"
+         data-rated="{{ t.lounge_rated }}"
+         data-casual="{{ t.lounge_casual }}"
+         data-pm-sent="{{ t.pm_sent }}"
+         data-pm-error="{{ t.pm_error }}"></div>
+
+    <dialog id="notif-dialog" class="prefs-dialog notif-dialog" aria-labelledby="notif-dialog-title">
+        <div class="prefs-dialog-header">
+            <h2 id="notif-dialog-title">&#128276; {{ t.notif_title }}</h2>
+            <button type="button" class="prefs-dialog-close" id="btn-close-notifs-x" aria-label="{{ t.prefs_close }}">&times;</button>
+        </div>
+        <div class="prefs-dialog-body notif-dialog-body">
+            <div class="notif-toolbar">
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-notifs-read-all">{{ t.notif_mark_all_read }}</button>
+            </div>
+            <div id="notif-list" class="notif-list">
+                <p class="lounge-empty">{{ t.notif_empty }}</p>
+            </div>
+        </div>
+        <div class="prefs-dialog-footer">
+            <button type="button" class="btn btn-sm" id="btn-close-notifs">{{ t.prefs_close }}</button>
+        </div>
+    </dialog>
+
+    <dialog id="pm-dialog" class="prefs-dialog pm-dialog" aria-labelledby="pm-dialog-title">
+        <div class="prefs-dialog-header">
+            <h2 id="pm-dialog-title">&#9993; {{ t.pm_dialog_title }}</h2>
+            <button type="button" class="prefs-dialog-close" id="btn-close-pm-x" aria-label="{{ t.prefs_close }}">&times;</button>
+        </div>
+        <form id="pm-form" class="prefs-dialog-body">
+            <input type="hidden" id="pm-to-user-id" name="to_user_id" value="">
+            <div class="oxi-field">
+                <label>{{ t.pm_to_label }}</label>
+                <div id="pm-to-display" class="pm-to-display"></div>
+            </div>
+            <div class="oxi-field">
+                <label for="pm-title-input">{{ t.pm_subject_label }}</label>
+                <input id="pm-title-input" name="title" type="text" required maxlength="120" placeholder="{{ t.pm_subject_placeholder }}">
+            </div>
+            <div class="oxi-field">
+                <label for="pm-body-input">{{ t.pm_body_label }}</label>
+                <textarea id="pm-body-input" name="body" rows="4" required maxlength="2000" placeholder="{{ t.pm_body_placeholder }}"></textarea>
+            </div>
+            <div id="pm-status-msg" class="pm-status-msg" hidden></div>
+            <div class="prefs-dialog-footer" style="padding:0.5rem 0 0;border-top:none;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-pm">{{ t.lounge_cancel }}</button>
+                <button type="submit" class="btn btn-sm" id="btn-send-pm">{{ t.pm_send_btn }}</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
+
     {#block extra_scripts #}{#endblock #}
 </body>
 </html>

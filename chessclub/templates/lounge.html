@@ -152,7 +152,75 @@
                 </div>
             </section>
         </div>
+
+        <section class="card lounge-search-card"
+                 id="lounge-search-card"
+                 data-no-results="{{ t.search_no_results }}"
+                 data-send-pm="{{ t.search_action_pm }}"
+                 data-defy="{{ t.search_action_defy }}"
+                 data-defy-sent="{{ t.defy_sent }}"
+                 data-defy-error="{{ t.defy_error }}"
+                 data-defy-offline-hint="{{ t.defy_offline_hint }}"
+                 data-login-required="{{ t.search_login_required }}">
+            <div class="lounge-card-head">
+                <h2>&#128269; {{ t.search_heading }}</h2>
+            </div>
+            <form id="lounge-user-search-form" class="lounge-search-form">
+                <input id="lounge-user-search-input" type="search" maxlength="80" placeholder="{{ t.search_placeholder }}" autocomplete="off">
+                <button type="submit" class="btn btn-sm">{{ t.search_btn }}</button>
+            </form>
+            <div id="lounge-user-search-results" class="lounge-search-results"></div>
+        </section>
     </div>
+
+    {% if is_authenticated %}
+    <dialog id="defy-dialog" class="prefs-dialog defy-dialog" aria-labelledby="defy-dialog-title">
+        <div class="prefs-dialog-header">
+            <h2 id="defy-dialog-title">&#9876; {{ t.defy_dialog_title }}</h2>
+            <button type="button" class="prefs-dialog-close" id="btn-close-defy-x" aria-label="{{ t.prefs_close }}">&times;</button>
+        </div>
+        <form id="defy-form" class="prefs-dialog-body">
+            <input type="hidden" id="defy-to-user-id" name="to_user_id" value="">
+            <div class="oxi-field">
+                <label>{{ t.defy_opponent_label }}</label>
+                <div id="defy-to-display" class="pm-to-display"></div>
+            </div>
+            <div class="oxi-field">
+                <label for="defy-tc-select">{{ t.lounge_time_control }}</label>
+                <select id="defy-tc-select" name="time_control">
+                    <option value="1+0">Bullet 1+0</option>
+                    <option value="3+0">Blitz 3+0</option>
+                    <option value="3+2">Blitz 3+2</option>
+                    <option value="5+0" selected>Blitz 5+0</option>
+                    <option value="5+3">Blitz 5+3</option>
+                    <option value="10+0">Rapid 10+0</option>
+                    <option value="15+10">Rapid 15+10</option>
+                    <option value="untimed">{{ t.lounge_tc_untimed }}</option>
+                </select>
+                <small id="defy-offline-hint" class="lounge-rated-hint" hidden>{{ t.defy_offline_hint }}</small>
+            </div>
+            <div class="oxi-field">
+                <label for="defy-color-select">{{ t.lounge_play_as }}</label>
+                <select id="defy-color-select" name="color_pref">
+                    <option value="random" selected>&#9822; {{ t.lounge_color_random }}</option>
+                    <option value="w">&#9817; {{ t.lounge_color_white }}</option>
+                    <option value="b">&#9823; {{ t.lounge_color_black }}</option>
+                </select>
+            </div>
+            <div class="oxi-field">
+                <label class="lounge-rated-toggle" for="defy-rated-toggle">
+                    <input type="checkbox" id="defy-rated-toggle" name="rated" checked>
+                    <span>&#9733; {{ t.lounge_rated }}</span>
+                </label>
+            </div>
+            <div id="defy-status-msg" class="pm-status-msg" hidden></div>
+            <div class="prefs-dialog-footer" style="padding:0.5rem 0 0;border-top:none;">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-defy">{{ t.lounge_cancel }}</button>
+                <button type="submit" class="btn btn-sm" id="btn-send-defy">&#9876; {{ t.defy_send_btn }}</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
 
     <!-- ================================================================ -->
     <!-- LIVE TABLE VIEW                                                  -->

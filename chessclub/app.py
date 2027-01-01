@@ -20,7 +20,7 @@ from countries import (
     seed_countries,
 )
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
-from lounge import LoungeManager, make_saved_game_model
+from lounge import LoungeManager, TIME_CONTROLS, make_saved_game_model
 from oxi.auth_backends import hash_password, verify_password
 from oxi.model import Field, OxiDB, OxiModel
 from oxi.oxiapp import OxiApp, current_session
@@ -85,6 +85,45 @@ class UserAccess(OxiModel):
     last_login: str = Field(default="", max_length=32, label="Last Login")
     last_seen: str = Field(default="", max_length=32, label="Last Seen")
     last_logout: str = Field(default="", max_length=32, label="Last Logout")
+
+
+class Message(OxiModel):
+    __db__ = db
+    __table__ = "messages"
+
+    id: int = Field(primary_key=True, auto_increment=True, label="ID")
+    from_user_id: int = Field(required=True, label="From")
+    to_user_id: int = Field(required=True, label="To")
+    created_at: str = Field(default="", max_length=32, label="Date")
+    title: str = Field(required=True, max_length=120, label="Title")
+    body: str = Field(field_type="textarea", required=True, max_length=2000, label="Message")
+
+
+class Challenge(OxiModel):
+    __db__ = db
+    __table__ = "challenges"
+
+    id: int = Field(primary_key=True, auto_increment=True, label="ID")
+    from_user_id: int = Field(required=True, label="Challenger")
+    to_user_id: int = Field(required=True, label="Opponent")
+    time_control: str = Field(default="untimed", max_length=16, label="Time Control")
+    color_pref: str = Field(default="random", max_length=10, label="Color")
+    rated: int = Field(default=0, label="Rated")
+    status: str = Field(default="pending", max_length=16, label="Status")
+    table_id: str = Field(default="", max_length=16, label="Table ID")
+    created_at: str = Field(default="", max_length=32, label="Date")
+
+
+class Notification(OxiModel):
+    __db__ = db
+    __table__ = "notifications"
+
+    id: int = Field(primary_key=True, auto_increment=True, label="ID")
+    user_id: int = Field(required=True, label="User")
+    type: str = Field(required=True, max_length=32, label="Type")
+    ref_id: int = Field(default=0, label="Ref ID")
+    read: int = Field(default=0, label="Read")
+    created_at: str = Field(default="", max_length=32, label="Date")
 
 
 ONLINE_TIMEOUT_SECONDS = 150
@@ -225,6 +264,9 @@ async def _ensure_db() -> None:
     await seed_countries(Country)
     await User.create_table()
     await UserAccess.create_table()
+    await Message.create_table()
+    await Challenge.create_table()
+    await Notification.create_table()
     # Idempotently migrate existing SQLite databases to add preference & profile columns
     existing_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(users)")}
     migrations = (
@@ -296,6 +338,7 @@ async def _ensure_db() -> None:
 @app.on_startup
 async def _startup() -> None:
     await _ensure_db()
+    lounge_manager.set_on_timed_game_finished(_flush_deferred_notifications)
     lounge_manager.start_background_tasks()
 
 
@@ -758,20 +801,14 @@ async def saved_lounge_games(year: int, month: int):
         return b""
     return ("\n\n".join(pgns) + "\n").encode("utf-8")
 
-@app.get("/api/userinfo/<user_id:int>", content_type="text/html; charset=utf-8")
-async def api_userinfo(user_id: int):
-    await _ensure_db()
-    record = await User.get(user_id)
-    if record is None:
-        return b""
-    _, countries_by_code = await _get_countries()
+def _render_user_badge_html(record: Any, countries_by_code: dict[str, Any]) -> str:
     cc = record.country_code if (record.country_code and record.country_code in countries_by_code) else DEFAULT_COUNTRY_CODE
     c_obj = countries_by_code.get(cc) or countries_by_code.get(DEFAULT_COUNTRY_CODE)
     flag_svg = c_obj.flag_svg if c_obj else ""
     c_name = html.escape(c_obj.name if c_obj else "International")
     av_src = resolve_avatar_src(record.avatar)
     elo_val = int(record.elo) if record.elo is not None else DEFAULT_ELO
-    snippet = (
+    return (
         f'<span class="user-badge-inline" data-user-id="{record.id}">'
         f'<img class="avatar-sm" src="{av_src}" alt="">'
         f'<span class="user-badge-flag" title="{c_name}">{flag_svg}</span>'
@@ -779,7 +816,379 @@ async def api_userinfo(user_id: int):
         f'<span class="user-badge-elo">({elo_val})</span>'
         "</span>"
     )
-    return snippet.encode("utf-8")
+
+
+def _build_user_public_info(record: Any, countries_by_code: dict[str, Any]) -> dict[str, Any]:
+    cc = record.country_code if (record.country_code and record.country_code in countries_by_code) else DEFAULT_COUNTRY_CODE
+    c_obj = countries_by_code.get(cc) or countries_by_code.get(DEFAULT_COUNTRY_CODE)
+    return {
+        "key": f"user:{record.id}",
+        "name": str(record.fullname),
+        "nickname": str(record.nickname),
+        "is_guest": False,
+        "avatar_src": resolve_avatar_src(record.avatar),
+        "country_code": c_obj.code if c_obj else DEFAULT_COUNTRY_CODE,
+        "country_name": c_obj.name if c_obj else "International",
+        "country_flag_svg": c_obj.flag_svg if c_obj else "",
+        "elo": int(record.elo) if record.elo is not None else DEFAULT_ELO,
+    }
+
+
+async def _hydrate_notifications(notifs: list[Notification]) -> list[dict[str, Any]]:
+    if not notifs:
+        return []
+    _, countries_by_code = await _get_countries()
+    users_cache: dict[int, Any] = {}
+
+    async def get_user(uid: int) -> Any:
+        if uid not in users_cache:
+            users_cache[uid] = await User.get(uid)
+        return users_cache[uid]
+
+    items: list[dict[str, Any]] = []
+    for n in notifs:
+        item: dict[str, Any] = {
+            "id": n.id,
+            "type": n.type,
+            "ref_id": n.ref_id,
+            "read": bool(n.read),
+            "created_at": n.created_at,
+        }
+        if n.type == "message":
+            msg = await Message.get(n.ref_id)
+            if msg is None:
+                continue
+            sender = await get_user(msg.from_user_id)
+            item["from_user_id"] = msg.from_user_id
+            item["from_name"] = sender.fullname if sender else f"User #{msg.from_user_id}"
+            item["from_userinfo_html"] = (
+                _render_user_badge_html(sender, countries_by_code) if sender else html.escape(item["from_name"])
+            )
+            item["title"] = msg.title
+            item["body"] = msg.body
+        elif n.type in ("defy", "defy_accepted", "defy_declined"):
+            ch = await Challenge.get(n.ref_id)
+            if ch is None:
+                continue
+            other_uid = ch.from_user_id if n.type == "defy" else ch.to_user_id
+            other = await get_user(other_uid)
+            item["challenge_id"] = ch.id
+            item["from_user_id"] = other_uid
+            item["from_name"] = other.fullname if other else f"User #{other_uid}"
+            item["from_userinfo_html"] = (
+                _render_user_badge_html(other, countries_by_code) if other else html.escape(item["from_name"])
+            )
+            item["time_control"] = ch.time_control
+            item["color_pref"] = ch.color_pref
+            item["rated"] = bool(ch.rated)
+            item["challenge_status"] = ch.status
+            item["table_id"] = ch.table_id or ""
+        items.append(item)
+    return items
+
+
+async def _unread_notifications_for(user_id: int) -> list[Notification]:
+    rows = await Notification.filter(user_id=user_id, read=0)
+    rows.sort(key=lambda r: r.id, reverse=True)
+    return rows
+
+
+async def _deliver_notification_if_eligible(user_id: int, notif: Notification) -> None:
+    if lounge_manager.is_playing_timed(user_id):
+        return
+    hydrated = await _hydrate_notifications([notif])
+    if not hydrated:
+        return
+    unread = await _unread_notifications_for(user_id)
+    await lounge_manager.notify_user(
+        user_id,
+        {
+            "type": "notification",
+            "notification": hydrated[0],
+            "unread_count": len(unread),
+        },
+    )
+
+
+async def _flush_deferred_notifications(user_ids: list[int]) -> None:
+    for uid in user_ids:
+        if lounge_manager.is_playing_timed(uid):
+            continue
+        unread = await _unread_notifications_for(uid)
+        if not unread:
+            continue
+        hydrated = await _hydrate_notifications(unread[:10])
+        if hydrated:
+            await lounge_manager.notify_user(
+                uid,
+                {
+                    "type": "notifications_pending",
+                    "notifications": hydrated,
+                    "unread_count": len(unread),
+                },
+            )
+
+
+@app.get("/api/userinfo/<user_id:int>", content_type="text/html; charset=utf-8")
+async def api_userinfo(user_id: int):
+    await _ensure_db()
+    record = await User.get(user_id)
+    if record is None:
+        return b""
+    _, countries_by_code = await _get_countries()
+    return _render_user_badge_html(record, countries_by_code).encode("utf-8")
+
+
+@app.get("/api/users/search", content_type="application/json; charset=utf-8")
+async def api_users_search():
+    await _ensure_db()
+    lang = _current_lang()
+    q = str(app.form.get("q", "") or "").strip()
+    if len(q) < 1:
+        return b'{"ok":true,"results":[]}'
+    logged_user = await app.current_user()
+    my_id = int(logged_user["id"]) if (logged_user and logged_user.get("id")) else None
+    like_pat = f"%{q.lower()}%"
+    rows = await db.fetchall(
+        "SELECT id FROM users "
+        "WHERE LOWER(fullname) LIKE ? OR LOWER(nickname) LIKE ? OR LOWER(email) LIKE ? "
+        "ORDER BY fullname ASC LIMIT 25",
+        (like_pat, like_pat, like_pat),
+    )
+    _, countries_by_code = await _get_countries()
+    all_access = {a.user_id: a for a in await UserAccess.all()}
+    ws_online_ids = lounge_manager.online_user_ids()
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    results: list[dict[str, Any]] = []
+    for r in rows:
+        uid = int(r["id"])
+        if my_id is not None and uid == my_id:
+            continue
+        u = await User.get(uid)
+        if u is None:
+            continue
+        access = all_access.get(uid)
+        online = _is_user_online(access, ws_online_ids, uid, now_utc=now_utc)
+        results.append(
+            {
+                "id": uid,
+                "fullname": u.fullname,
+                "nickname": u.nickname,
+                "elo": int(u.elo) if u.elo is not None else DEFAULT_ELO,
+                "online": online,
+                "userinfo_html": _render_user_badge_html(u, countries_by_code),
+                "online_badge_html": render_online_badge_html(online, lang, access),
+            }
+        )
+        if len(results) >= 20:
+            break
+    return json.dumps({"ok": True, "results": results}, ensure_ascii=False).encode("utf-8")
+
+
+@app.post("/api/messages", content_type="application/json; charset=utf-8")
+async def api_send_message():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return json.dumps({"ok": False, "error": "auth_required"}).encode("utf-8")
+    my_id = int(logged_user["id"])
+    try:
+        to_user_id = int(app.form.get("to_user_id", 0) or 0)
+    except (TypeError, ValueError):
+        to_user_id = 0
+    title = str(app.form.get("title", "") or "").strip()[:120]
+    body = str(app.form.get("body", "") or "").strip()[:2000]
+    if not to_user_id or to_user_id == my_id or not title or not body:
+        return json.dumps({"ok": False, "error": "invalid_input"}).encode("utf-8")
+    target = await User.get(to_user_id)
+    if target is None:
+        return json.dumps({"ok": False, "error": "user_not_found"}).encode("utf-8")
+    now = _utc_now_iso()
+    msg = await Message.create(
+        from_user_id=my_id,
+        to_user_id=to_user_id,
+        created_at=now,
+        title=title,
+        body=body,
+    )
+    notif = await Notification.create(
+        user_id=to_user_id,
+        type="message",
+        ref_id=msg.id,
+        read=0,
+        created_at=now,
+    )
+    await _deliver_notification_if_eligible(to_user_id, notif)
+    return json.dumps({"ok": True, "id": msg.id}).encode("utf-8")
+
+
+@app.post("/api/challenges", content_type="application/json; charset=utf-8")
+async def api_create_challenge():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return json.dumps({"ok": False, "error": "auth_required"}).encode("utf-8")
+    my_id = int(logged_user["id"])
+    try:
+        to_user_id = int(app.form.get("to_user_id", 0) or 0)
+    except (TypeError, ValueError):
+        to_user_id = 0
+    if not to_user_id or to_user_id == my_id:
+        return json.dumps({"ok": False, "error": "invalid_input"}).encode("utf-8")
+    target = await User.get(to_user_id)
+    if target is None:
+        return json.dumps({"ok": False, "error": "user_not_found"}).encode("utf-8")
+
+    tc = str(app.form.get("time_control", "5+0") or "5+0").strip()
+    if tc not in TIME_CONTROLS:
+        tc = "5+0"
+    color_pref = str(app.form.get("color_pref", "random") or "random").strip().lower()
+    if color_pref not in ("w", "b", "random"):
+        color_pref = "random"
+    wants_rated = str(app.form.get("rated", "0") or "0").strip().lower() in ("1", "true", "on", "yes")
+
+    # Enforce untimed-only when target user is offline
+    access = await UserAccess.get(to_user_id)
+    ws_online_ids = lounge_manager.online_user_ids()
+    target_online = _is_user_online(access, ws_online_ids, to_user_id)
+    if not target_online:
+        tc = "untimed"
+        wants_rated = False
+    if tc == "untimed":
+        wants_rated = False
+
+    now = _utc_now_iso()
+    ch = await Challenge.create(
+        from_user_id=my_id,
+        to_user_id=to_user_id,
+        time_control=tc,
+        color_pref=color_pref,
+        rated=1 if wants_rated else 0,
+        status="pending",
+        table_id="",
+        created_at=now,
+    )
+    notif = await Notification.create(
+        user_id=to_user_id,
+        type="defy",
+        ref_id=ch.id,
+        read=0,
+        created_at=now,
+    )
+    await _deliver_notification_if_eligible(to_user_id, notif)
+    return json.dumps(
+        {"ok": True, "id": ch.id, "time_control": tc, "rated": wants_rated, "target_online": target_online},
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
+@app.post("/api/challenges/<challenge_id:int>/respond", content_type="application/json; charset=utf-8")
+async def api_respond_challenge(challenge_id: int):
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return json.dumps({"ok": False, "error": "auth_required"}).encode("utf-8")
+    my_id = int(logged_user["id"])
+    action = str(app.form.get("action", "") or "").strip().lower()
+    if action not in ("accept", "decline"):
+        return json.dumps({"ok": False, "error": "invalid_action"}).encode("utf-8")
+
+    ch = await Challenge.get(challenge_id)
+    if ch is None or ch.to_user_id != my_id:
+        return json.dumps({"ok": False, "error": "not_found"}).encode("utf-8")
+    if ch.status != "pending":
+        return json.dumps(
+            {"ok": True, "status": ch.status, "table_id": ch.table_id or "", "url": f"/lounge?table={ch.table_id}" if ch.table_id else ""}
+        ).encode("utf-8")
+
+    # Mark matching defy notification(s) as read
+    notifs = await Notification.filter(user_id=my_id, type="defy", ref_id=ch.id)
+    for n in notifs:
+        if not n.read:
+            await n.update(read=1)
+
+    now = _utc_now_iso()
+    if action == "decline":
+        await ch.update(status="declined")
+        resp_notif = await Notification.create(
+            user_id=ch.from_user_id,
+            type="defy_declined",
+            ref_id=ch.id,
+            read=0,
+            created_at=now,
+        )
+        await _deliver_notification_if_eligible(ch.from_user_id, resp_notif)
+        return json.dumps({"ok": True, "status": "declined"}).encode("utf-8")
+
+    # Accept: create LoungeTable with both players seated
+    challenger = await User.get(ch.from_user_id)
+    opponent = await User.get(my_id)
+    if challenger is None or opponent is None:
+        return json.dumps({"ok": False, "error": "user_not_found"}).encode("utf-8")
+    _, countries_by_code = await _get_countries()
+    table = await lounge_manager.create_challenge_table(
+        challenger_info=_build_user_public_info(challenger, countries_by_code),
+        opponent_info=_build_user_public_info(opponent, countries_by_code),
+        time_control=ch.time_control,
+        color_pref=ch.color_pref,
+        rated=bool(ch.rated),
+    )
+    await ch.update(status="accepted", table_id=table.id)
+    resp_notif = await Notification.create(
+        user_id=ch.from_user_id,
+        type="defy_accepted",
+        ref_id=ch.id,
+        read=0,
+        created_at=now,
+    )
+    await _deliver_notification_if_eligible(ch.from_user_id, resp_notif)
+    return json.dumps(
+        {"ok": True, "status": "accepted", "table_id": table.id, "url": f"/lounge?table={table.id}"},
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
+@app.get("/api/notifications", content_type="application/json; charset=utf-8")
+async def api_notifications_list():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return b'{"ok":false,"unread_count":0,"playing_timed":false,"items":[]}'
+    my_id = int(logged_user["id"])
+    rows = await Notification.filter(user_id=my_id)
+    rows.sort(key=lambda r: r.id, reverse=True)
+    unread_count = sum(1 for r in rows if not r.read)
+    items = await _hydrate_notifications(rows[:30])
+    playing_timed = lounge_manager.is_playing_timed(my_id)
+    return json.dumps(
+        {"ok": True, "unread_count": unread_count, "playing_timed": playing_timed, "items": items},
+        ensure_ascii=False,
+    ).encode("utf-8")
+
+
+@app.post("/api/notifications/<notif_id:int>/read", content_type="application/json; charset=utf-8")
+async def api_notification_read(notif_id: int):
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return b'{"ok":false}'
+    my_id = int(logged_user["id"])
+    rec = await Notification.get(notif_id)
+    if rec is not None and rec.user_id == my_id and not rec.read:
+        await rec.update(read=1)
+    unread = await _unread_notifications_for(my_id)
+    return json.dumps({"ok": True, "unread_count": len(unread)}).encode("utf-8")
+
+
+@app.post("/api/notifications/read-all", content_type="application/json; charset=utf-8")
+async def api_notifications_read_all():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if not (logged_user and logged_user.get("id")):
+        return b'{"ok":false}'
+    my_id = int(logged_user["id"])
+    await db.execute("UPDATE notifications SET read = 1 WHERE user_id = ? AND read = 0", (my_id,))
+    return b'{"ok":true,"unread_count":0}'
 
 
 @app.post("/api/ping", content_type="application/json; charset=utf-8")
@@ -787,9 +1196,21 @@ async def api_ping():
     await _ensure_db()
     logged_user = await app.current_user()
     if logged_user and logged_user.get("id"):
-        await _record_user_seen(int(logged_user["id"]), force=True)
-        return b'{"ok":true}'
-    return b'{"ok":false}'
+        uid = int(logged_user["id"])
+        await _record_user_seen(uid, force=True)
+        playing_timed = lounge_manager.is_playing_timed(uid)
+        unread = await _unread_notifications_for(uid)
+        pending = [] if (playing_timed or not unread) else await _hydrate_notifications(unread[:10])
+        return json.dumps(
+            {
+                "ok": True,
+                "unread_count": len(unread),
+                "playing_timed": playing_timed,
+                "pending": pending,
+            },
+            ensure_ascii=False,
+        ).encode("utf-8")
+    return b'{"ok":false,"unread_count":0,"playing_timed":false,"pending":[]}'
 
 
 @app.get("/api/lounge/games", content_type="application/json; charset=utf-8")

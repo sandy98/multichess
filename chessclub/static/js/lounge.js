@@ -1238,6 +1238,18 @@ function initPlayLounge() {
                     }
                     break;
 
+                case 'notification':
+                    if (data.notification && typeof window.handleIncomingNotifications === 'function') {
+                        window.handleIncomingNotifications([data.notification], data.unread_count);
+                    }
+                    break;
+
+                case 'notifications_pending':
+                    if (Array.isArray(data.notifications) && typeof window.handleIncomingNotifications === 'function') {
+                        window.handleIncomingNotifications(data.notifications, data.unread_count);
+                    }
+                    break;
+
                 case 'error':
                     if (data.code === 'table_not_found') {
                         showToast(L.tableNotFound);
@@ -1552,6 +1564,239 @@ function initPlayLounge() {
             board.goLast();
         }
     });
+
+    // ------------------------------------------------------------------
+    // Lounge User Search + Action Menu (Send PM / Defy)
+    // ------------------------------------------------------------------
+    const searchCard = document.getElementById('lounge-search-card');
+    const searchForm = document.getElementById('lounge-user-search-form');
+    const searchInput = document.getElementById('lounge-user-search-input');
+    const searchResults = document.getElementById('lounge-user-search-results');
+
+    const defyDlg = document.getElementById('defy-dialog');
+    const defyForm = document.getElementById('defy-form');
+    const defyToId = document.getElementById('defy-to-user-id');
+    const defyToDisplay = document.getElementById('defy-to-display');
+    const defyTcSelect = document.getElementById('defy-tc-select');
+    const defyColorSelect = document.getElementById('defy-color-select');
+    const defyRatedToggle = document.getElementById('defy-rated-toggle');
+    const defyOfflineHint = document.getElementById('defy-offline-hint');
+    const defyStatusMsg = document.getElementById('defy-status-msg');
+    const btnCloseDefyX = document.getElementById('btn-close-defy-x');
+    const btnCancelDefy = document.getElementById('btn-cancel-defy');
+
+    let defyTargetOnline = true;
+
+    const syncDefyControls = () => {
+        if (!defyTcSelect || !defyRatedToggle) return;
+        for (const opt of defyTcSelect.options) {
+            opt.disabled = !defyTargetOnline && opt.value !== 'untimed';
+        }
+        if (!defyTargetOnline) {
+            defyTcSelect.value = 'untimed';
+            if (defyOfflineHint) defyOfflineHint.hidden = false;
+        } else {
+            if (defyOfflineHint) defyOfflineHint.hidden = true;
+        }
+        const isUntimed = defyTcSelect.value === 'untimed';
+        defyRatedToggle.disabled = !defyTargetOnline || isUntimed;
+        if (defyRatedToggle.disabled) defyRatedToggle.checked = false;
+    };
+
+    const openDefyDialog = (u) => {
+        if (!defyDlg || !u) return;
+        defyTargetOnline = Boolean(u.online);
+        defyToId.value = String(u.id);
+        defyToDisplay.innerHTML = `${u.userinfo_html} ${u.online_badge_html}`;
+        defyTcSelect.value = defyTargetOnline ? '5+0' : 'untimed';
+        defyColorSelect.value = 'random';
+        defyRatedToggle.checked = defyTargetOnline;
+        if (defyStatusMsg) {
+            defyStatusMsg.hidden = true;
+            defyStatusMsg.textContent = '';
+        }
+        syncDefyControls();
+        defyDlg.showModal();
+    };
+
+    if (defyTcSelect) {
+        defyTcSelect.addEventListener('change', syncDefyControls);
+    }
+    const closeDefyDlg = () => {
+        if (defyDlg && defyDlg.open) defyDlg.close();
+    };
+    if (btnCloseDefyX) btnCloseDefyX.addEventListener('click', closeDefyDlg);
+    if (btnCancelDefy) btnCancelDefy.addEventListener('click', closeDefyDlg);
+    if (defyDlg) {
+        defyDlg.addEventListener('click', (ev) => {
+            if (ev.target === defyDlg) closeDefyDlg();
+        });
+    }
+    if (defyForm) {
+        defyForm.addEventListener('submit', async (ev) => {
+            ev.preventDefault();
+            const to_user_id = defyToId.value.trim();
+            if (!to_user_id) return;
+            const time_control = defyTargetOnline ? defyTcSelect.value : 'untimed';
+            const color_pref = defyColorSelect.value;
+            const rated = (!defyRatedToggle.disabled && defyRatedToggle.checked) ? '1' : '0';
+            try {
+                const res = await fetch('/api/challenges', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: new URLSearchParams({ to_user_id, time_control, color_pref, rated }),
+                });
+                const data = await res.json();
+                if (data && data.ok) {
+                    if (defyStatusMsg) {
+                        defyStatusMsg.textContent = searchCard?.dataset.defySent || 'Challenge sent!';
+                        defyStatusMsg.className = 'pm-status-msg is-ok';
+                        defyStatusMsg.hidden = false;
+                    }
+                    setTimeout(closeDefyDlg, 650);
+                } else if (defyStatusMsg) {
+                    defyStatusMsg.textContent = searchCard?.dataset.defyError || 'Could not send challenge.';
+                    defyStatusMsg.className = 'pm-status-msg is-err';
+                    defyStatusMsg.hidden = false;
+                }
+            } catch (_) {
+                if (defyStatusMsg) {
+                    defyStatusMsg.textContent = searchCard?.dataset.defyError || 'Could not send challenge.';
+                    defyStatusMsg.className = 'pm-status-msg is-err';
+                    defyStatusMsg.hidden = false;
+                }
+            }
+        });
+    }
+
+    const closeAllSearchMenus = () => {
+        if (!searchResults) return;
+        searchResults.querySelectorAll('.search-action-menu').forEach((m) => {
+            m.hidden = true;
+        });
+    };
+    document.addEventListener('click', (ev) => {
+        if (!ev.target.closest('.search-action-wrap')) {
+            closeAllSearchMenus();
+        }
+    });
+
+    const renderSearchResults = (items) => {
+        if (!searchResults) return;
+        searchResults.innerHTML = '';
+        if (!items.length) {
+            const p = document.createElement('p');
+            p.className = 'lounge-empty';
+            p.textContent = searchCard?.dataset.noResults || 'No matching players found.';
+            searchResults.appendChild(p);
+            return;
+        }
+        const canAct = root.dataset.isAuthenticated === '1';
+        const pmLbl = searchCard?.dataset.sendPm || 'Send private message';
+        const defyLbl = searchCard?.dataset.defy || 'Defy';
+        const loginHint = searchCard?.dataset.loginRequired || 'Sign in to message or defy';
+
+        for (const u of items) {
+            const row = document.createElement('div');
+            row.className = 'search-user-row';
+
+            const info = document.createElement('div');
+            info.className = 'search-user-info';
+            info.innerHTML = `${u.userinfo_html} ${u.online_badge_html}`;
+            row.appendChild(info);
+
+            if (canAct) {
+                const wrap = document.createElement('div');
+                wrap.className = 'search-action-wrap';
+
+                const toggle = document.createElement('button');
+                toggle.type = 'button';
+                toggle.className = 'btn btn-nav-soft btn-sm search-action-toggle';
+                toggle.textContent = '⋯';
+                toggle.setAttribute('aria-haspopup', 'menu');
+
+                const menu = document.createElement('div');
+                menu.className = 'search-action-menu';
+                menu.hidden = true;
+
+                const btnPm = document.createElement('button');
+                btnPm.type = 'button';
+                btnPm.className = 'search-action-item';
+                btnPm.textContent = `\u2709 ${pmLbl}`;
+                btnPm.addEventListener('click', () => {
+                    closeAllSearchMenus();
+                    if (typeof window.openPmDialog === 'function') {
+                        window.openPmDialog(u);
+                    }
+                });
+
+                const btnDefy = document.createElement('button');
+                btnDefy.type = 'button';
+                btnDefy.className = 'search-action-item';
+                btnDefy.textContent = u.online ? `\u2694 ${defyLbl}` : `\u2694 ${defyLbl} (${L.tcUntimed})`;
+                btnDefy.addEventListener('click', () => {
+                    closeAllSearchMenus();
+                    openDefyDialog(u);
+                });
+
+                menu.appendChild(btnPm);
+                menu.appendChild(btnDefy);
+
+                toggle.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    const willOpen = menu.hidden;
+                    closeAllSearchMenus();
+                    menu.hidden = !willOpen;
+                });
+
+                wrap.appendChild(toggle);
+                wrap.appendChild(menu);
+                row.appendChild(wrap);
+            } else {
+                const hint = document.createElement('span');
+                hint.className = 'lounge-muted';
+                hint.style.fontSize = '0.8rem';
+                hint.textContent = loginHint;
+                row.appendChild(hint);
+            }
+            searchResults.appendChild(row);
+        }
+    };
+
+    const runUserSearch = async () => {
+        if (!searchInput || !searchResults) return;
+        const q = searchInput.value.trim();
+        if (!q) {
+            searchResults.innerHTML = '';
+            return;
+        }
+        try {
+            const res = await fetch(`/api/users/search?q=${encodeURIComponent(q)}`, {
+                credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (data && data.ok) {
+                renderSearchResults(data.results || []);
+            }
+        } catch (_) {}
+    };
+
+    if (searchForm && searchInput) {
+        let searchTimer = null;
+        searchForm.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            clearTimeout(searchTimer);
+            runUserSearch();
+        });
+        searchInput.addEventListener('input', () => {
+            clearTimeout(searchTimer);
+            if (!searchInput.value.trim()) {
+                if (searchResults) searchResults.innerHTML = '';
+                return;
+            }
+            searchTimer = setTimeout(runUserSearch, 280);
+        });
+    }
 
     connectWs();
 }
