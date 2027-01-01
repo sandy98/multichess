@@ -335,6 +335,8 @@ main.oxi-main {
 input[type="text"],
 input[type="email"],
 input[type="password"],
+input[type="search"],
+textarea,
 select {
     width: 100%;
     min-height: 42px;

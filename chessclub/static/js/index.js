@@ -351,11 +351,11 @@ window.addEventListener('DOMContentLoaded', () => {
 
         const respondChallenge = async (challengeId, action, notifId) => {
             try {
-                const body = new URLSearchParams({ action });
                 const res = await fetch(`/api/challenges/${encodeURIComponent(challengeId)}/respond`, {
                     method: 'POST',
                     credentials: 'same-origin',
-                    body,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action }),
                 });
                 const data = await res.json();
                 if (notifId) await markNotifRead(notifId);
@@ -402,7 +402,8 @@ window.addEventListener('DOMContentLoaded', () => {
                     const res = await fetch('/api/messages', {
                         method: 'POST',
                         credentials: 'same-origin',
-                        body: new URLSearchParams({ to_user_id, title, body }),
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ to_user_id: Number(to_user_id), title, body }),
                     });
                     const data = await res.json();
                     if (data && data.ok) {

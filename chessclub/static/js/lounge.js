@@ -1644,7 +1644,13 @@ function initPlayLounge() {
                 const res = await fetch('/api/challenges', {
                     method: 'POST',
                     credentials: 'same-origin',
-                    body: new URLSearchParams({ to_user_id, time_control, color_pref, rated }),
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        to_user_id: Number(to_user_id),
+                        time_control,
+                        color_pref,
+                        rated: rated === '1',
+                    }),
                 });
                 const data = await res.json();
                 if (data && data.ok) {
