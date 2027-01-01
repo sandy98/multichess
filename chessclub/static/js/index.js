@@ -259,6 +259,22 @@ window.addEventListener('DOMContentLoaded', () => {
         const next = ev.detail && ev.detail.theme;
         if (next) window.applyBoardTheme(next, true);
     });
+
+    // Lightweight presence heartbeat for authenticated users
+    if (document.documentElement.dataset.authenticated === '1') {
+        const sendPing = () => {
+            if (document.visibilityState !== 'visible') return;
+            fetch('/api/ping', {
+                method: 'POST',
+                credentials: 'same-origin',
+                keepalive: true,
+            }).catch(() => {});
+        };
+        setInterval(sendPing, 60000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') sendPing();
+        });
+    }
 });
 
 // Register PWA Service Worker for installability & offline shell caching

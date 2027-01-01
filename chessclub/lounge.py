@@ -331,6 +331,16 @@ class LoungeManager:
                 seen[c.player_key] = c.public_info()
         return sorted(seen.values(), key=lambda u: (u["is_guest"], u["name"].lower()))
 
+    def online_user_ids(self) -> set[int]:
+        """Return the set of registered user IDs with an active Lounge WebSocket."""
+        ids: set[int] = set()
+        for c in self.clients.values():
+            if not c.is_guest:
+                uid = _parse_user_id(c.player_key)
+                if uid is not None:
+                    ids.add(uid)
+        return ids
+
     def _table_spectators(self, table: LoungeTable) -> list[dict[str, Any]]:
         seen: dict[str, dict[str, Any]] = {}
         for c in self.clients.values():

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Main OxiApp entry point for chessclub."""
 
+import datetime
 import html
 import json
 import random
@@ -76,6 +77,138 @@ class User(OxiModel):
     pref_sound: str = Field(default="1", max_length=4, show_in_list=False, editable=False)
 
 
+class UserAccess(OxiModel):
+    __db__ = db
+    __table__ = "user_access"
+
+    user_id: int = Field(primary_key=True, label="User ID")
+    last_login: str = Field(default="", max_length=32, label="Last Login")
+    last_seen: str = Field(default="", max_length=32, label="Last Seen")
+    last_logout: str = Field(default="", max_length=32, label="Last Logout")
+
+
+ONLINE_TIMEOUT_SECONDS = 150
+TOUCH_THROTTLE_SECONDS = 30
+_last_touch_mono: dict[int, float] = {}
+
+_ONLINE_CHECK_SVG = (
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
+    'style="display:inline-block;vertical-align:middle;">'
+    '<path d="M4 12.8 L9.2 18 L20.2 6.8 L17.9 4.5 L9.2 13.3 L6.3 10.4 Z" '
+    'fill="#1fd63a" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>'
+    "</svg>"
+)
+_OFFLINE_CROSS_SVG = (
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" '
+    'style="display:inline-block;vertical-align:middle;">'
+    '<path d="M6.3 4.5 L12 10.2 L17.7 4.5 L19.8 6.6 L14.1 12.3 L19.8 18 L17.7 20.1 '
+    'L12 14.4 L6.3 20.1 L4.2 18 L9.9 12.3 L4.2 6.6 Z" '
+    'fill="#f03219" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/>'
+    "</svg>"
+)
+
+
+def _utc_now_iso() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _parse_utc_iso(value: str | None) -> datetime.datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.datetime.strptime(value, "%Y-%m-%dT%H:%M:%SZ").replace(
+            tzinfo=datetime.timezone.utc
+        )
+    except ValueError:
+        return None
+
+
+async def _record_user_login(user_id: int) -> None:
+    now = _utc_now_iso()
+    rec = await UserAccess.get(user_id)
+    if rec is None:
+        await UserAccess.create(
+            user_id=user_id,
+            last_login=now,
+            last_seen=now,
+            last_logout="",
+        )
+    else:
+        await rec.update(last_login=now, last_seen=now, last_logout="")
+    _last_touch_mono[user_id] = time.monotonic()
+
+
+async def _record_user_seen(user_id: int, *, force: bool = False) -> None:
+    mono = time.monotonic()
+    if not force and (mono - _last_touch_mono.get(user_id, 0.0)) < TOUCH_THROTTLE_SECONDS:
+        return
+    now = _utc_now_iso()
+    rec = await UserAccess.get(user_id)
+    if rec is None:
+        await UserAccess.create(
+            user_id=user_id,
+            last_login=now,
+            last_seen=now,
+            last_logout="",
+        )
+    else:
+        await rec.update(last_seen=now)
+    _last_touch_mono[user_id] = mono
+
+
+async def _record_user_logout(user_id: int) -> None:
+    now = _utc_now_iso()
+    rec = await UserAccess.get(user_id)
+    if rec is None:
+        await UserAccess.create(
+            user_id=user_id,
+            last_login="",
+            last_seen="",
+            last_logout=now,
+        )
+    else:
+        await rec.update(last_logout=now)
+    _last_touch_mono.pop(user_id, None)
+
+
+def _is_user_online(
+    access: UserAccess | None,
+    ws_online_ids: set[int],
+    user_id: int,
+    now_utc: datetime.datetime | None = None,
+) -> bool:
+    if user_id in ws_online_ids:
+        return True
+    if access is None or not access.last_seen:
+        return False
+    if access.last_logout and access.last_logout >= access.last_seen:
+        return False
+    seen_dt = _parse_utc_iso(access.last_seen)
+    if seen_dt is None:
+        return False
+    now = now_utc or datetime.datetime.now(datetime.timezone.utc)
+    return (now - seen_dt).total_seconds() <= ONLINE_TIMEOUT_SECONDS
+
+
+def render_online_badge_html(is_online: bool, lang: str, access: UserAccess | None = None) -> str:
+    """Reusable online/offline status icon (green check / red cross) with tooltip."""
+    status_lbl = translate(lang, "status_online" if is_online else "status_offline")
+    parts = [status_lbl]
+    if access is not None:
+        if access.last_login:
+            parts.append(f"{translate(lang, 'access_last_login')}: {access.last_login.replace('T', ' ').rstrip('Z')} UTC")
+        if access.last_seen:
+            parts.append(f"{translate(lang, 'access_last_seen')}: {access.last_seen.replace('T', ' ').rstrip('Z')} UTC")
+        if access.last_logout:
+            parts.append(f"{translate(lang, 'access_last_logout')}: {access.last_logout.replace('T', ' ').rstrip('Z')} UTC")
+    tip = html.escape(" | ".join(parts))
+    svg = _ONLINE_CHECK_SVG if is_online else _OFFLINE_CROSS_SVG
+    return (
+        f'<span class="online-status-badge" title="{tip}" '
+        f'aria-label="{html.escape(status_lbl)}">{svg}</span>'
+    )
+
+
 Country = make_country_model(db)
 SavedGame = make_saved_game_model(db)
 lounge_manager = LoungeManager(SavedGame, user_model=User)
@@ -91,6 +224,7 @@ async def _ensure_db() -> None:
     await Country.create_table()
     await seed_countries(Country)
     await User.create_table()
+    await UserAccess.create_table()
     # Idempotently migrate existing SQLite databases to add preference & profile columns
     existing_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(users)")}
     migrations = (
@@ -356,6 +490,8 @@ async def _resolve_session_user(lang: str) -> tuple[dict | None, dict]:
     logged_user = await app.current_user()
     if logged_user:
         session_user = dict(logged_user)
+        if logged_user.get("id"):
+            await _record_user_seen(int(logged_user["id"]))
         record = await User.get(logged_user["id"]) if logged_user.get("id") else None
         elo = int(record.elo) if (record and record.elo is not None) else DEFAULT_ELO
         cc = (record.country_code if record and record.country_code else DEFAULT_COUNTRY_CODE)
@@ -429,6 +565,7 @@ async def _render_page(template_name: str, **context):
     context.setdefault("current_user", logged_user)
     context.setdefault("session_user", session_user)
     context.setdefault("is_authenticated", logged_user is not None)
+    context.setdefault("is_authenticated_flag", "1" if logged_user is not None else "0")
     context.setdefault("is_admin", is_admin)
     context.setdefault("lang", lang)
     context.setdefault("sel_lang_en", "selected" if lang == "en" else "")
@@ -645,6 +782,16 @@ async def api_userinfo(user_id: int):
     return snippet.encode("utf-8")
 
 
+@app.post("/api/ping", content_type="application/json; charset=utf-8")
+async def api_ping():
+    await _ensure_db()
+    logged_user = await app.current_user()
+    if logged_user and logged_user.get("id"):
+        await _record_user_seen(int(logged_user["id"]), force=True)
+        return b'{"ok":true}'
+    return b'{"ok":false}'
+
+
 @app.get("/api/lounge/games", content_type="application/json; charset=utf-8")
 async def lounge_games_list():
     await _ensure_db()
@@ -811,6 +958,7 @@ async def register_submit():
         "email": record.email,
         "role": record.role,
     })
+    await _record_user_login(record.id)
     app.session["lang"] = lang
     app.session["theme"] = theme
     app.session["board_theme"] = board_theme
@@ -924,6 +1072,7 @@ async def login():
             "email": record.email,
             "role": record.role,
         })
+        await _record_user_login(record.id)
         # Apply saved DB preferences; seed any unset DB preference from current session
         updates: dict[str, str] = {}
         if record.pref_lang and record.pref_lang in SUPPORTED_LANGS:
@@ -969,10 +1118,14 @@ async def login():
 
 @app.get("/logout")
 async def logout():
+    await _ensure_db()
     lang = _current_lang()
     theme = _current_theme()
     board_theme = _current_board_theme()
     sound_enabled = _current_sound()
+    logged_user = await app.current_user()
+    if logged_user and logged_user.get("id"):
+        await _record_user_logout(int(logged_user["id"]))
     await app.logout()
     # Preserve user's language, UI theme, board look, and sound setting across logout
     app.session["lang"] = lang
@@ -997,6 +1150,9 @@ async def users_list():
     user = (await app.current_user()) or {}
     csrf = html.escape(str(app.session.get("csrf_token", "")))
     all_users = await User.all(order_by="id")
+    all_access = {a.user_id: a for a in await UserAccess.all()}
+    ws_online_ids = lounge_manager.online_user_ids()
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
     _, countries_by_code = await _get_countries()
     default_country = countries_by_code.get(DEFAULT_COUNTRY_CODE)
     edit_lbl = html.escape(translate(lang, "users_edit_btn"))
@@ -1024,6 +1180,10 @@ async def users_list():
         c_name = html.escape(c_obj.name if c_obj else "International")
         av_src = resolve_avatar_src(u.avatar)
         elo_val = int(u.elo) if u.elo is not None else DEFAULT_ELO
+        member_since = html.escape(str(u.member_since or ""))
+        access = all_access.get(u.id)
+        is_online = _is_user_online(access, ws_online_ids, u.id, now_utc=now_utc)
+        online_badge = render_online_badge_html(is_online, lang, access)
         rows.append(
             f"<tr>"
             f"<td>{u.id}</td>"
@@ -1033,6 +1193,8 @@ async def users_list():
             f'<td><span class="country-badge" title="{c_name}">{flag_html} {c_code}</span></td>'
             f"<td><strong>{elo_val}</strong></td>"
             f'<td><span class="oxi-badge">{html.escape(u.role)}</span></td>'
+            f'<td style="white-space:nowrap;">{member_since}</td>'
+            f'<td style="text-align:center;">{online_badge}</td>'
             f"{actions_cell}"
             f"</tr>"
         )
@@ -1156,6 +1318,10 @@ async def users_delete(user_id: int):
         return b""
     target = await User.get(user_id)
     if target is not None:
+        access_rec = await UserAccess.get(user_id)
+        if access_rec is not None:
+            await access_rec.delete()
+        _last_touch_mono.pop(user_id, None)
         await target.delete()
         await app.flash(translate(lang, "flash_user_deleted", nickname=target.nickname), "warning")
     await app.redirect("/users")
