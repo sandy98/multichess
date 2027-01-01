@@ -69,6 +69,7 @@ class User(OxiModel):
     peak_elo: int = Field(default=DEFAULT_ELO, label="Peak ELO", show_in_list=False, editable=False)
     country_code: str = Field(default=DEFAULT_COUNTRY_CODE, max_length=8, label="Country")
     avatar: str = Field(field_type="textarea", default=DEFAULT_AVATAR, show_in_list=False, editable=False)
+    member_since: str = Field(field_type="date", auto_now_add=True, label="Member Since", editable=False)
     pref_lang: str = Field(default="", max_length=8, show_in_list=False, editable=False)
     pref_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
     pref_board_theme: str = Field(default="", max_length=32, show_in_list=False, editable=False)
@@ -102,6 +103,7 @@ async def _ensure_db() -> None:
         ("peak_elo", f"INTEGER DEFAULT {DEFAULT_ELO}"),
         ("country_code", f"TEXT DEFAULT '{DEFAULT_COUNTRY_CODE}'"),
         ("avatar", f"TEXT DEFAULT '{DEFAULT_AVATAR}'"),
+        ("member_since", "TEXT DEFAULT ''"),
     )
     for col, col_def in migrations:
         if col not in existing_cols:
@@ -116,6 +118,10 @@ async def _ensure_db() -> None:
     await db.execute(
         f"UPDATE users SET avatar = '{DEFAULT_AVATAR}' "
         "WHERE avatar IS NULL OR avatar = ''"
+    )
+    await db.execute(
+        "UPDATE users SET member_since = '2026-12-31' "
+        "WHERE member_since IS NULL OR member_since = ''"
     )
     await SavedGame.create_table()
     # Idempotently migrate lounge_games for rated games & FIDE ELO variations
