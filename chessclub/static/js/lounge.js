@@ -14,6 +14,16 @@ function formatClock(ms, isTimed) {
     if (!isTimed) return '∞';
     const clamped = Math.max(0, Math.floor(ms));
     const totalSec = Math.floor(clamped / 1000);
+    if (totalSec >= 86400) {
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        return `${days}d ${hours}h`;
+    }
+    if (totalSec >= 3600) {
+        const hours = Math.floor(totalSec / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        return `${hours}h ${String(mins).padStart(2, '0')}m`;
+    }
     const mins = Math.floor(totalSec / 60);
     const secs = totalSec % 60;
     if (clamped < 20000) {
@@ -34,6 +44,10 @@ function initPlayLounge() {
         reconnecting: root.dataset.reconnecting || 'Reconnecting…',
         online: root.dataset.online || 'Online',
         tcUntimed: root.dataset.tcUntimed || 'Untimed',
+        tc1d: root.dataset.tc1d || '1 day / move',
+        tc2d: root.dataset.tc2d || '2 days / move',
+        tc3d: root.dataset.tc3d || '3 days / move',
+        tc7d: root.dataset.tc7d || '7 days / move',
         colorRandom: root.dataset.colorRandom || 'Random',
         colorWhite: root.dataset.colorWhite || 'White',
         colorBlack: root.dataset.colorBlack || 'Black',
@@ -238,7 +252,15 @@ function initPlayLounge() {
         return board.reason || 'draw_agreement';
     };
 
-    const tcLabel = (tc) => (tc === 'untimed' ? L.tcUntimed : tc);
+    const POSTAL_CONTROLS = new Set(['1d', '2d', '3d', '7d']);
+    const tcLabel = (tc) => {
+        if (tc === '1d') return L.tc1d;
+        if (tc === '2d') return L.tc2d;
+        if (tc === '3d') return L.tc3d;
+        if (tc === '7d') return L.tc7d;
+        if (tc === 'untimed') return L.tcUntimed;
+        return tc;
+    };
 
     const formatEloDelta = (delta) => {
         const n = Number(delta || 0);
@@ -1590,17 +1612,17 @@ function initPlayLounge() {
     const syncDefyControls = () => {
         if (!defyTcSelect || !defyRatedToggle) return;
         for (const opt of defyTcSelect.options) {
-            opt.disabled = !defyTargetOnline && opt.value !== 'untimed';
+            opt.disabled = !defyTargetOnline && !POSTAL_CONTROLS.has(opt.value);
         }
         if (!defyTargetOnline) {
-            defyTcSelect.value = 'untimed';
+            if (!POSTAL_CONTROLS.has(defyTcSelect.value)) {
+                defyTcSelect.value = '1d';
+            }
             if (defyOfflineHint) defyOfflineHint.hidden = false;
         } else {
             if (defyOfflineHint) defyOfflineHint.hidden = true;
         }
-        const isUntimed = defyTcSelect.value === 'untimed';
-        defyRatedToggle.disabled = !defyTargetOnline || isUntimed;
-        if (defyRatedToggle.disabled) defyRatedToggle.checked = false;
+        defyRatedToggle.disabled = false;
     };
 
     const openDefyDialog = (u) => {
@@ -1608,9 +1630,9 @@ function initPlayLounge() {
         defyTargetOnline = Boolean(u.online);
         defyToId.value = String(u.id);
         defyToDisplay.innerHTML = `${u.userinfo_html} ${u.online_badge_html}`;
-        defyTcSelect.value = defyTargetOnline ? '5+0' : 'untimed';
+        defyTcSelect.value = defyTargetOnline ? '5+0' : '1d';
         defyColorSelect.value = 'random';
-        defyRatedToggle.checked = defyTargetOnline;
+        defyRatedToggle.checked = true;
         if (defyStatusMsg) {
             defyStatusMsg.hidden = true;
             defyStatusMsg.textContent = '';
@@ -1637,7 +1659,9 @@ function initPlayLounge() {
             ev.preventDefault();
             const to_user_id = defyToId.value.trim();
             if (!to_user_id) return;
-            const time_control = defyTargetOnline ? defyTcSelect.value : 'untimed';
+            const time_control = (!defyTargetOnline && !POSTAL_CONTROLS.has(defyTcSelect.value))
+                ? '1d'
+                : defyTcSelect.value;
             const color_pref = defyColorSelect.value;
             const rated = (!defyRatedToggle.disabled && defyRatedToggle.checked) ? '1' : '0';
             try {
@@ -1739,7 +1763,7 @@ function initPlayLounge() {
                 const btnDefy = document.createElement('button');
                 btnDefy.type = 'button';
                 btnDefy.className = 'search-action-item';
-                btnDefy.textContent = u.online ? `\u2694 ${defyLbl}` : `\u2694 ${defyLbl} (${L.tcUntimed})`;
+                btnDefy.textContent = u.online ? `\u2694 ${defyLbl}` : `\u2694 ${defyLbl} (1d–7d)`;
                 btnDefy.addEventListener('click', () => {
                     closeAllSearchMenus();
                     openDefyDialog(u);

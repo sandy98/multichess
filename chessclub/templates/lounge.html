@@ -19,6 +19,10 @@
      data-reconnecting="{{ t.lounge_reconnecting }}"
      data-online="{{ t.lounge_online }}"
      data-tc-untimed="{{ t.lounge_tc_untimed }}"
+     data-tc-1d="{{ t.lounge_tc_1d }}"
+     data-tc-2d="{{ t.lounge_tc_2d }}"
+     data-tc-3d="{{ t.lounge_tc_3d }}"
+     data-tc-7d="{{ t.lounge_tc_7d }}"
      data-color-random="{{ t.lounge_color_random }}"
      data-color-white="{{ t.lounge_color_white }}"
      data-color-black="{{ t.lounge_color_black }}"
@@ -100,7 +104,10 @@
                             <option value="5+3">Blitz 5+3</option>
                             <option value="10+0">Rapid 10+0</option>
                             <option value="15+10">Rapid 15+10</option>
-                            <option value="untimed">{{ t.lounge_tc_untimed }}</option>
+                            <option value="1d">{{ t.lounge_tc_1d }}</option>
+                            <option value="2d">{{ t.lounge_tc_2d }}</option>
+                            <option value="3d">{{ t.lounge_tc_3d }}</option>
+                            <option value="7d">{{ t.lounge_tc_7d }}</option>
                         </select>
                     </div>
                     <div class="oxi-field" style="margin-bottom: 0;">
@@ -195,7 +202,10 @@
                     <option value="5+3">Blitz 5+3</option>
                     <option value="10+0">Rapid 10+0</option>
                     <option value="15+10">Rapid 15+10</option>
-                    <option value="untimed">{{ t.lounge_tc_untimed }}</option>
+                    <option value="1d">{{ t.lounge_tc_1d }}</option>
+                    <option value="2d">{{ t.lounge_tc_2d }}</option>
+                    <option value="3d">{{ t.lounge_tc_3d }}</option>
+                    <option value="7d">{{ t.lounge_tc_7d }}</option>
                 </select>
                 <small id="defy-offline-hint" class="lounge-rated-hint" hidden>{{ t.defy_offline_hint }}</small>
             </div>

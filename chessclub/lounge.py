@@ -29,8 +29,13 @@ TIME_CONTROLS: dict[str, tuple[int, int]] = {
     "5+3": (300, 3),
     "10+0": (600, 0),
     "15+10": (900, 10),
-    "untimed": (0, 0),
+    "1d": (86400, 0),
+    "2d": (2 * 86400, 0),
+    "3d": (3 * 86400, 0),
+    "7d": (7 * 86400, 0),
 }
+
+POSTAL_CONTROLS: frozenset[str] = frozenset({"1d", "2d", "3d", "7d"})
 
 MAX_CHAT_HISTORY = 80
 MAX_CHAT_LENGTH = 400
@@ -127,6 +132,22 @@ def make_saved_game_model(db):
     return SavedGame
 
 
+def make_active_table_model(db):
+    """Define the ActiveTable OxiModel bound to the given OxiDB instance."""
+
+    class ActiveTable(OxiModel):
+        __db__ = db
+        __table__ = "active_tables"
+
+        table_id: str = Field(primary_key=True, max_length=16, label="Table ID")
+        status: str = Field(default="playing", max_length=16, label="Status")
+        time_control: str = Field(default="5+0", max_length=16, label="Time Control")
+        state_json: str = Field(field_type="textarea", default="{}", label="State JSON")
+        updated_at: str = Field(default="", max_length=32, label="Updated At")
+
+    return ActiveTable
+
+
 @dataclass
 class ClientConn:
     conn_id: str
@@ -191,6 +212,7 @@ class LoungeTable:
     black_ms: int = 0
     turn: str = "w"
     last_clock_ts: float | None = None
+    turn_deadline_utc: float | None = None
     moves: list[dict[str, Any]] = field(default_factory=list)
     initial_fen: str = DEFAULT_FEN
     current_fen: str = DEFAULT_FEN
@@ -208,8 +230,16 @@ class LoungeTable:
     finished_mono: float | None = None
 
     @property
+    def is_postal(self) -> bool:
+        return self.time_control in POSTAL_CONTROLS
+
+    @property
     def is_timed(self) -> bool:
         return self.base_ms > 0
+
+    @property
+    def is_live_timed(self) -> bool:
+        return self.is_timed and not self.is_postal
 
     def player_color(self, player_key: str) -> str | None:
         if self.white and self.white["key"] == player_key:
@@ -219,6 +249,13 @@ class LoungeTable:
         return None
 
     def current_clocks_ms(self, now_mono: float | None = None) -> tuple[int, int]:
+        if self.is_postal:
+            if self.status == "playing" and self.turn_deadline_utc is not None:
+                rem = max(0, int((self.turn_deadline_utc - time.time()) * 1000))
+                if self.turn == "w":
+                    return rem, self.base_ms
+                return self.base_ms, rem
+            return self.white_ms, self.black_ms
         w_ms = self.white_ms
         b_ms = self.black_ms
         if self.status == "playing" and self.is_timed and self.last_clock_ts is not None:
@@ -229,6 +266,77 @@ class LoungeTable:
             else:
                 b_ms = max(0, b_ms - elapsed)
         return w_ms, b_ms
+
+    def to_snapshot(self) -> dict[str, Any]:
+        w_ms, b_ms = self.current_clocks_ms()
+        return {
+            "id": self.id,
+            "creator_key": self.creator_key,
+            "creator_name": self.creator_name,
+            "creator_color_pref": self.creator_color_pref,
+            "time_control": self.time_control,
+            "base_ms": self.base_ms,
+            "inc_ms": self.inc_ms,
+            "creator_info": self.creator_info,
+            "rated": self.rated,
+            "white_elo": self.white_elo,
+            "black_elo": self.black_elo,
+            "status": self.status,
+            "white": self.white,
+            "black": self.black,
+            "white_ms": w_ms,
+            "black_ms": b_ms,
+            "turn": self.turn,
+            "turn_deadline_utc": self.turn_deadline_utc,
+            "moves": list(self.moves),
+            "initial_fen": self.initial_fen,
+            "current_fen": self.current_fen,
+            "eco": self.eco,
+            "draw_offer": self.draw_offer,
+            "created_at": self.created_at,
+            "chat": list(self.chat),
+        }
+
+    @classmethod
+    def from_snapshot(cls, data: dict[str, Any]) -> "LoungeTable":
+        tc = str(data.get("time_control") or "5+0")
+        base_ms = int(data.get("base_ms") or 0)
+        inc_ms = int(data.get("inc_ms") or 0)
+        status = str(data.get("status") or "playing")
+        is_postal = tc in POSTAL_CONTROLS
+        deadline = data.get("turn_deadline_utc")
+        deadline_f = float(deadline) if deadline is not None else None
+        if status == "playing" and is_postal and deadline_f is None and base_ms > 0:
+            deadline_f = time.time() + (base_ms / 1000.0)
+        table = cls(
+            id=str(data["id"]),
+            creator_key=str(data.get("creator_key") or ""),
+            creator_name=str(data.get("creator_name") or ""),
+            creator_color_pref=str(data.get("creator_color_pref") or "random"),
+            time_control=tc,
+            base_ms=base_ms,
+            inc_ms=inc_ms,
+            creator_info=data.get("creator_info"),
+            rated=bool(data.get("rated", False)),
+            white_elo=int(data.get("white_elo") or 0),
+            black_elo=int(data.get("black_elo") or 0),
+            status=status,
+            white=data.get("white"),
+            black=data.get("black"),
+            white_ms=int(data.get("white_ms") or base_ms),
+            black_ms=int(data.get("black_ms") or base_ms),
+            turn=str(data.get("turn") or "w"),
+            last_clock_ts=time.monotonic() if (status == "playing" and base_ms > 0 and not is_postal) else None,
+            turn_deadline_utc=deadline_f,
+            moves=list(data.get("moves") or []),
+            initial_fen=str(data.get("initial_fen") or DEFAULT_FEN),
+            current_fen=str(data.get("current_fen") or DEFAULT_FEN),
+            eco=str(data.get("eco") or ""),
+            draw_offer=data.get("draw_offer"),
+            created_at=str(data.get("created_at") or _utc_now_iso()),
+            chat=deque(list(data.get("chat") or [])[-MAX_CHAT_HISTORY:], maxlen=MAX_CHAT_HISTORY),
+        )
+        return table
 
     def lobby_summary(self, spectator_count: int = 0) -> dict[str, Any]:
         w_ms, b_ms = self.current_clocks_ms()
@@ -274,7 +382,12 @@ class LoungeTable:
             "white_ms": w_ms,
             "black_ms": b_ms,
             "turn": self.turn,
-            "clock_running": bool(self.status == "playing" and self.is_timed and self.last_clock_ts is not None),
+            "clock_running": bool(
+                self.status == "playing"
+                and self.is_timed
+                and (self.turn_deadline_utc is not None if self.is_postal else self.last_clock_ts is not None)
+            ),
+            "is_postal": self.is_postal,
             "moves": list(self.moves),
             "initial_fen": self.initial_fen,
             "current_fen": self.current_fen,
@@ -297,9 +410,10 @@ class LoungeTable:
 class LoungeManager:
     """In-memory Play Lounge coordinator with SQLite persistence for finished games."""
 
-    def __init__(self, saved_game_model, user_model=None) -> None:
+    def __init__(self, saved_game_model, user_model=None, active_table_model=None) -> None:
         self.SavedGame = saved_game_model
         self.User = user_model
+        self.ActiveTable = active_table_model
         self.clients: dict[str, ClientConn] = {}
         self.tables: dict[str, LoungeTable] = {}
         self.lobby_chat: deque = deque(maxlen=MAX_CHAT_HISTORY)
@@ -346,12 +460,82 @@ class LoungeManager:
         return ids
 
     def is_playing_timed(self, user_id: int) -> bool:
-        """Return True if the user is currently playing an active timed game."""
+        """Return True if the user is currently playing an active live timed game (excludes postal)."""
         key = f"user:{user_id}"
         for table in self.tables.values():
-            if table.status == "playing" and table.is_timed and table.player_color(key) is not None:
+            if table.status == "playing" and table.is_live_timed and table.player_color(key) is not None:
                 return True
         return False
+
+    async def _save_active_table(self, table: LoungeTable) -> None:
+        if self.ActiveTable is None or table.status not in ("waiting", "playing"):
+            return
+        try:
+            payload = json.dumps(table.to_snapshot(), ensure_ascii=False)
+            now = _utc_now_iso()
+            existing = await self.ActiveTable.get(table.id)
+            if existing is None:
+                await self.ActiveTable.create(
+                    table_id=table.id,
+                    status=table.status,
+                    time_control=table.time_control,
+                    state_json=payload,
+                    updated_at=now,
+                )
+            else:
+                await existing.update(
+                    status=table.status,
+                    time_control=table.time_control,
+                    state_json=payload,
+                    updated_at=now,
+                )
+        except Exception:
+            pass
+
+    async def _delete_active_table(self, table_id: str) -> None:
+        if self.ActiveTable is None:
+            return
+        try:
+            existing = await self.ActiveTable.get(table_id)
+            if existing is not None:
+                await existing.delete()
+        except Exception:
+            pass
+
+    async def persist_all_active_tables(self) -> int:
+        """Snapshot every active (waiting/playing) table to SQLite on graceful shutdown."""
+        if self.ActiveTable is None:
+            return 0
+        async with self._lock:
+            active = [t for t in self.tables.values() if t.status in ("waiting", "playing")]
+        count = 0
+        for table in active:
+            await self._save_active_table(table)
+            count += 1
+        return count
+
+    async def restore_active_tables(self) -> int:
+        """Reload persisted active tables from SQLite on server startup."""
+        if self.ActiveTable is None:
+            return 0
+        try:
+            rows = await self.ActiveTable.all()
+        except Exception:
+            return 0
+        restored = 0
+        async with self._lock:
+            for row in rows:
+                try:
+                    snap = json.loads(row.state_json or "{}")
+                    if not snap.get("id"):
+                        continue
+                    table = LoungeTable.from_snapshot(snap)
+                    if table.status in ("waiting", "playing") and table.id not in self.tables:
+                        self.tables[table.id] = table
+                        restored += 1
+                except Exception:
+                    continue
+        return restored
 
     async def notify_user(self, user_id: int, payload: dict[str, Any]) -> bool:
         """Push a JSON payload to all active Lounge WebSocket connections for a user."""
@@ -367,17 +551,18 @@ class LoungeManager:
         self,
         challenger_info: dict[str, Any],
         opponent_info: dict[str, Any],
-        time_control: str = "untimed",
+        time_control: str = "1d",
         color_pref: str = "random",
         rated: bool = False,
     ) -> LoungeTable:
         """Create a started LoungeTable from an accepted direct challenge."""
-        tc = time_control if time_control in TIME_CONTROLS else "untimed"
+        tc = time_control if time_control in TIME_CONTROLS else "1d"
         cp = color_pref if color_pref in ("w", "b", "random") else "random"
         base_sec, inc_sec = TIME_CONTROLS[tc]
         base_ms = base_sec * 1000
         inc_ms = inc_sec * 1000
         is_rated = bool(rated) and base_ms > 0
+        is_postal = tc in POSTAL_CONTROLS
 
         if cp == "w":
             white_info, black_info = challenger_info, opponent_info
@@ -411,10 +596,13 @@ class LoungeManager:
                 white_ms=base_ms,
                 black_ms=base_ms,
                 turn="w",
-                last_clock_ts=time.monotonic() if base_ms > 0 else None,
+                last_clock_ts=time.monotonic() if (base_ms > 0 and not is_postal) else None,
+                turn_deadline_utc=(time.time() + base_sec) if is_postal else None,
             )
             self.tables[table_id] = table
 
+        if table.is_postal:
+            await self._save_active_table(table)
         await self._broadcast_lobby_update()
         return table
 
@@ -707,6 +895,7 @@ class LoungeManager:
         table.white_ms = w_ms
         table.black_ms = b_ms
         table.last_clock_ts = None
+        table.turn_deadline_utc = None
         table.status = "finished"
         table.result = result
         table.reason = reason
@@ -714,6 +903,7 @@ class LoungeManager:
         table.finished_at = _utc_now_iso()
         table.finished_mono = time.monotonic()
 
+        await self._delete_active_table(table.id)
         await self._settle_rated_elo(table)
         saved_id = await self._persist_finished_game(table)
         await self._broadcast_table(
@@ -740,8 +930,8 @@ class LoungeManager:
         recent = await self.list_recent_games()
         await self._broadcast_all({"type": "recent_games_update", "recent_games": recent})
 
-        # Flush any deferred notifications for players who just finished a timed game
-        if table.is_timed and self._on_timed_game_finished is not None:
+        # Flush any deferred notifications for players who just finished a live timed game
+        if table.is_live_timed and self._on_timed_game_finished is not None:
             finished_uids: list[int] = []
             for seat in (table.white, table.black):
                 uid = _parse_user_id(seat["key"] if seat else None)
@@ -761,7 +951,12 @@ class LoungeManager:
                 now = time.monotonic()
                 async with self._lock:
                     for table in list(self.tables.values()):
-                        if table.status != "playing" or not table.is_timed or table.last_clock_ts is None:
+                        if table.status != "playing" or not table.is_timed:
+                            continue
+                        if table.is_postal:
+                            if table.turn_deadline_utc is None:
+                                continue
+                        elif table.last_clock_ts is None:
                             continue
                         w_ms, b_ms = table.current_clocks_ms(now)
                         if table.turn == "w" and w_ms <= 0:
@@ -946,6 +1141,7 @@ class LoungeManager:
                         c.table_id = None
                         affected_conns.append(c)
         if cancelled:
+            await self._delete_active_table(table_id)
             await asyncio.gather(
                 *(c.send_json_safe({"type": "table_cancelled", "table_id": table_id}) for c in affected_conns),
                 return_exceptions=True,
@@ -996,7 +1192,8 @@ class LoungeManager:
                     table.turn = "w"
                     table.white_ms = table.base_ms
                     table.black_ms = table.base_ms
-                    table.last_clock_ts = time.monotonic() if table.is_timed else None
+                    table.last_clock_ts = time.monotonic() if table.is_live_timed else None
+                    table.turn_deadline_utc = (time.time() + (table.base_ms / 1000.0)) if table.is_postal else None
                     conn.table_id = table.id
                     # Also pull the creator's open lounge tabs into the started game
                     for c in self.clients.values():
@@ -1013,6 +1210,8 @@ class LoungeManager:
 
         assert table is not None
         if started:
+            if table.is_postal:
+                await self._save_active_table(table)
             await self._broadcast_table_state(table)
             await self._broadcast_lobby_update()
         else:
@@ -1082,7 +1281,19 @@ class LoungeManager:
                 return
 
             now = time.monotonic()
-            if table.is_timed and table.last_clock_ts is not None:
+            if table.is_postal:
+                if table.turn_deadline_utc is not None and time.time() >= table.turn_deadline_utc:
+                    if my_color == "w":
+                        table.white_ms = 0
+                        finished_info = ("0-1", "timeout")
+                    else:
+                        table.black_ms = 0
+                        finished_info = ("1-0", "timeout")
+                else:
+                    # Postal mode: each move resets the per-move clock
+                    table.white_ms = table.base_ms
+                    table.black_ms = table.base_ms
+            elif table.is_timed and table.last_clock_ts is not None:
                 elapsed = max(0, int((now - table.last_clock_ts) * 1000))
                 if my_color == "w":
                     table.white_ms = max(0, table.white_ms - elapsed)
@@ -1112,7 +1323,11 @@ class LoungeManager:
                 if eco and eco != "?":
                     table.eco = eco
                 table.turn = "b" if my_color == "w" else "w"
-                table.last_clock_ts = now if table.is_timed else None
+                if table.is_postal:
+                    table.turn_deadline_utc = time.time() + (table.base_ms / 1000.0)
+                    table.last_clock_ts = None
+                else:
+                    table.last_clock_ts = now if table.is_timed else None
                 # Making a move declines any pending opponent draw offer
                 if table.draw_offer and table.draw_offer != my_color:
                     table.draw_offer = None
@@ -1138,6 +1353,8 @@ class LoungeManager:
                 },
             )
             if finished_info is None:
+                if table.is_postal:
+                    await self._save_active_table(table)
                 await self._broadcast_lobby_update()
 
         if finished_info is not None:
@@ -1274,7 +1491,8 @@ class LoungeManager:
                 white_ms=old_table.base_ms,
                 black_ms=old_table.base_ms,
                 turn="w",
-                last_clock_ts=time.monotonic() if old_table.is_timed else None,
+                last_clock_ts=time.monotonic() if old_table.is_live_timed else None,
+                turn_deadline_utc=(time.time() + (old_table.base_ms / 1000.0)) if old_table.is_postal else None,
             )
             self.tables[new_id] = new_table
             old_table.rematch_table_id = new_id
@@ -1285,6 +1503,8 @@ class LoungeManager:
                 if c.table_id == old_table.id:
                     c.table_id = new_id
 
+        if new_table.is_postal:
+            await self._save_active_table(new_table)
         await self._broadcast_table(
             new_table.id,
             {"type": "rematch_started", "old_table_id": old_table.id, "new_table_id": new_table.id},

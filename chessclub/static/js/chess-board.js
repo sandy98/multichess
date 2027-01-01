@@ -740,7 +740,7 @@ class ChessBoard extends HTMLElement {
         const headers = this._extractHeaders();
         const resignedCode = chessModule.ccall("resigned", "number", ["number"], [this._game]);
         let forfeited = "";
-        if (headers.Termination && /^Forfeit on time/i.test(headers.Termination)) {
+        if (headers.Termination && /^(Forfeit on time|timeout|time forfeit)/i.test(headers.Termination.trim())) {
             if (headers.Result === "0-1") forfeited = "w";
             else if (headers.Result === "1-0") forfeited = "b";
         }
@@ -1442,7 +1442,19 @@ class ChessBoard extends HTMLElement {
                     return 'Draw by agreement';
                 }
             } else {
-                if (this.result === "1-0") { 
+                const term = (this.getHeader("Termination") || "").trim();
+                const isTimeout =
+                    /timeout|forfeit on time|time forfeit/i.test(term) ||
+                    !!(chessModule._timedout && chessModule._timedout(this._game));
+                if (isTimeout) {
+                    if (this.result === "1-0") {
+                        return 'Black forfeits on time';
+                    } else if (this.result === "0-1") {
+                        return 'White forfeits on time';
+                    }
+                    return term || 'Forfeit on time';
+                }
+                if (this.result === "1-0") {
                     return 'Black resigns';
                 } else {
                     return 'White resigns';

@@ -297,6 +297,10 @@ window.addEventListener('DOMContentLoaded', () => {
             statusDeclined: popupStack?.dataset.statusDeclined || 'Declined',
             statusPending: popupStack?.dataset.statusPending || 'Pending',
             tcUntimed: popupStack?.dataset.tcUntimed || 'Untimed',
+            tc1d: popupStack?.dataset.tc1d || '1 day / move',
+            tc2d: popupStack?.dataset.tc2d || '2 days / move',
+            tc3d: popupStack?.dataset.tc3d || '3 days / move',
+            tc7d: popupStack?.dataset.tc7d || '7 days / move',
             rated: popupStack?.dataset.rated || 'Rated',
             casual: popupStack?.dataset.casual || 'Casual',
             pmSent: popupStack?.dataset.pmSent || 'Message sent.',
@@ -435,7 +439,8 @@ window.addEventListener('DOMContentLoaded', () => {
                 : `notif-item${item.read ? ' is-read' : ' is-unread'}`;
             card.dataset.notifId = String(item.id);
 
-            const tcLabel = item.time_control === 'untimed' ? NL.tcUntimed : (item.time_control || '');
+            const tcMap = { '1d': NL.tc1d, '2d': NL.tc2d, '3d': NL.tc3d, '7d': NL.tc7d, untimed: NL.tcUntimed };
+            const tcLabel = tcMap[item.time_control] || item.time_control || '';
             const ratedLabel = item.rated ? NL.rated : NL.casual;
             let heading = '';
             let bodyHtml = '';

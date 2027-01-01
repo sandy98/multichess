@@ -20,7 +20,13 @@ from countries import (
     seed_countries,
 )
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
-from lounge import LoungeManager, TIME_CONTROLS, make_saved_game_model
+from lounge import (
+    LoungeManager,
+    POSTAL_CONTROLS,
+    TIME_CONTROLS,
+    make_active_table_model,
+    make_saved_game_model,
+)
 from oxi.auth_backends import hash_password, verify_password
 from oxi.model import Field, OxiDB, OxiModel
 from oxi.oxiapp import OxiApp, current_session
@@ -106,7 +112,7 @@ class Challenge(OxiModel):
     id: int = Field(primary_key=True, auto_increment=True, label="ID")
     from_user_id: int = Field(required=True, label="Challenger")
     to_user_id: int = Field(required=True, label="Opponent")
-    time_control: str = Field(default="untimed", max_length=16, label="Time Control")
+    time_control: str = Field(default="1d", max_length=16, label="Time Control")
     color_pref: str = Field(default="random", max_length=10, label="Color")
     rated: int = Field(default=0, label="Rated")
     status: str = Field(default="pending", max_length=16, label="Status")
@@ -250,7 +256,8 @@ def render_online_badge_html(is_online: bool, lang: str, access: UserAccess | No
 
 Country = make_country_model(db)
 SavedGame = make_saved_game_model(db)
-lounge_manager = LoungeManager(SavedGame, user_model=User)
+ActiveTable = make_active_table_model(db)
+lounge_manager = LoungeManager(SavedGame, user_model=User, active_table_model=ActiveTable)
 
 
 _db_ready = False
@@ -300,6 +307,7 @@ async def _ensure_db() -> None:
         "WHERE member_since IS NULL OR member_since = ''"
     )
     await SavedGame.create_table()
+    await ActiveTable.create_table()
     # Idempotently migrate lounge_games for rated games & FIDE ELO variations
     existing_game_cols = {row["name"] for row in await db.fetchall("PRAGMA table_info(lounge_games)")}
     game_migrations = (
@@ -339,11 +347,13 @@ async def _ensure_db() -> None:
 async def _startup() -> None:
     await _ensure_db()
     lounge_manager.set_on_timed_game_finished(_flush_deferred_notifications)
+    await lounge_manager.restore_active_tables()
     lounge_manager.start_background_tasks()
 
 
 @app.on_shutdown
 async def _shutdown() -> None:
+    await lounge_manager.persist_all_active_tables()
     await lounge_manager.stop_background_tasks()
 
 
@@ -1047,15 +1057,12 @@ async def api_create_challenge():
         color_pref = "random"
     wants_rated = str(app.form.get("rated", "0") or "0").strip().lower() in ("1", "true", "on", "yes")
 
-    # Enforce untimed-only when target user is offline
+    # Enforce postal (1d/2d/3d/7d) when target user is offline
     access = await UserAccess.get(to_user_id)
     ws_online_ids = lounge_manager.online_user_ids()
     target_online = _is_user_online(access, ws_online_ids, to_user_id)
-    if not target_online:
-        tc = "untimed"
-        wants_rated = False
-    if tc == "untimed":
-        wants_rated = False
+    if not target_online and tc not in POSTAL_CONTROLS:
+        tc = "1d"
 
     now = _utc_now_iso()
     ch = await Challenge.create(
