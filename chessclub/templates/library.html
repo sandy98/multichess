@@ -16,13 +16,22 @@
      data-no-game="{{ t.library_no_game }}"
      data-loading-games="{{ t.library_loading_games }}"
      data-empty-folder="{{ t.library_empty_folder }}"
+     data-search-empty="{{ t.library_search_empty }}"
+     data-search-need-filter="{{ t.library_search_need_filter }}"
+     data-lbl-white="{{ t.library_search_white }}"
+     data-lbl-black="{{ t.library_search_black }}"
+     data-lbl-player-a="{{ t.library_search_player_a }}"
+     data-lbl-player-b="{{ t.library_search_player_b }}"
      data-ply-label="{{ t.library_ply }}"
      data-no-moves="{{ t.lounge_no_moves }}"
      data-copied="{{ t.practice_copied }}">
 
     <div class="practice-header">
         <h1>&#9820; {{ t.library_heading }}</h1>
-        <button type="button" class="btn btn-sm" id="btn-load-game">&#128214; {{ t.library_load_game }}</button>
+        <div class="actions">
+            <button type="button" class="btn btn-accent btn-sm" id="btn-search-games">&#128269; {{ t.library_search_btn }}</button>
+            <button type="button" class="btn btn-sm" id="btn-load-game">&#128214; {{ t.library_load_game }}</button>
+        </div>
     </div>
 
     <div class="practice-layout">
@@ -99,6 +108,76 @@
         </div>
         <form method="dialog">
             <div class="library-dialog-actions library-dialog-actions-center">
+                <button type="submit" class="btn btn-danger" value="cancel">{{ t.library_cancel }}</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="search-games-dlg" class="library-dialog library-search-dialog">
+        <div class="library-dialog-header">
+            <img src="/img/knight-logo.png" alt="Search" class="sf-hint-icon">
+            <h2>{{ t.library_search_heading }}</h2>
+        </div>
+        <form id="library-search-form" class="library-search-form">
+            <div class="library-search-grid">
+                <div class="oxi-field">
+                    <label for="ls-player-a" id="ls-lbl-a">{{ t.library_search_white }}</label>
+                    <input id="ls-player-a" name="player_a" type="text" maxlength="80" placeholder="{{ t.library_search_player_ph }}">
+                </div>
+                <div class="oxi-field">
+                    <label for="ls-player-b" id="ls-lbl-b">{{ t.library_search_black }}</label>
+                    <input id="ls-player-b" name="player_b" type="text" maxlength="80" placeholder="{{ t.library_search_player_ph }}">
+                </div>
+            </div>
+            <div class="library-search-checks">
+                <label class="library-search-chk" for="ls-ignore-colors">
+                    <input id="ls-ignore-colors" name="ignore_colors" type="checkbox">
+                    <span>{{ t.library_search_ignore_colors }}</span>
+                </label>
+                <label class="library-search-chk" for="ls-include-lounge">
+                    <input id="ls-include-lounge" name="include_lounge" type="checkbox" checked>
+                    <span>{{ t.library_search_include_lounge }}</span>
+                </label>
+            </div>
+            <div class="library-search-grid library-search-grid-4">
+                <div class="oxi-field">
+                    <label for="ls-result">{{ t.library_search_result }}</label>
+                    <select id="ls-result" name="result">
+                        <option value="">{{ t.library_search_any }}</option>
+                        <option value="1-0">1-0</option>
+                        <option value="0-1">0-1</option>
+                        <option value="1/2-1/2">1/2-1/2</option>
+                    </select>
+                </div>
+                <div class="oxi-field">
+                    <label for="ls-eco">ECO</label>
+                    <input id="ls-eco" name="eco" type="text" maxlength="8" placeholder="B90, E9...">
+                </div>
+                <div class="oxi-field">
+                    <label for="ls-year-from">{{ t.library_search_year_from }}</label>
+                    <input id="ls-year-from" name="year_from" type="number" min="1500" max="2100" placeholder="1972">
+                </div>
+                <div class="oxi-field">
+                    <label for="ls-year-to">{{ t.library_search_year_to }}</label>
+                    <input id="ls-year-to" name="year_to" type="number" min="1500" max="2100" placeholder="1995">
+                </div>
+            </div>
+            <div class="library-search-bar-actions">
+                <button type="submit" class="btn btn-sm" id="btn-run-search">&#128269; {{ t.search_btn }}</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-search">{{ t.library_search_clear }}</button>
+            </div>
+        </form>
+
+        <div id="ls-results-panel" class="book-open-panel" hidden>
+            <div class="book-open-head">
+                <span class="book-open-title">{{ t.library_search_results }}</span>
+                <span class="oxi-badge lib-tree-count" id="ls-results-count" hidden></span>
+            </div>
+            <div id="ls-results-list" class="book-toc-list" role="listbox"></div>
+        </div>
+
+        <form method="dialog">
+            <div class="library-dialog-actions library-dialog-actions-center" style="margin-top: 0.75rem;">
                 <button type="submit" class="btn btn-danger" value="cancel">{{ t.library_cancel }}</button>
             </div>
         </form>

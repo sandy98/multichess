@@ -13,6 +13,7 @@ games/data/
 *.pyc
 chessclub/logs/
 chessclub/sessions/
+chessclub/data/library_index.sqlite*
 csharp_client/bin/
 csharp_client/obj/
 **/.venv/

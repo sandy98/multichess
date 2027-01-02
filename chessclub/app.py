@@ -21,6 +21,7 @@ from countries import (
     seed_countries,
 )
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
+from library_search import ensure_library_index, search_library_disk
 from lounge import (
     LoungeManager,
     POSTAL_CONTROLS,
@@ -37,6 +38,7 @@ from oxi.tina.websocket import WebSocket, WSDisconnection
 BASE_DIR = Path(__file__).resolve().parent
 GAMES_DIR = BASE_DIR.parent / "games"
 LIBRARY_DIR = GAMES_DIR / "Library"
+LIBRARY_INDEX_PATH = BASE_DIR / "data" / "library_index.sqlite"
 CLUB_NAME = "4Knights"
 ASSET_VERSION = str(int(time.time()))
 app = OxiApp("chessclub", template_dir=str(BASE_DIR / "templates"))
@@ -833,6 +835,103 @@ async def library_pgn_by_path():
     if not target.is_file():
         return b""
     return target.read_bytes()
+
+
+@app.get("/api/library/search", content_type="text/plain; charset=utf-8")
+async def library_search():
+    """Search library PGNs (and optionally Lounge games) by header criteria and return combined PGN."""
+    await _ensure_db()
+    player_a = str(app.form.get("player_a", "") or "").strip()
+    player_b = str(app.form.get("player_b", "") or "").strip()
+    ignore_colors = str(app.form.get("ignore_colors", "0") or "0").strip().lower() in ("1", "true", "on", "yes")
+    result = str(app.form.get("result", "") or "").strip()
+    eco = str(app.form.get("eco", "") or "").strip().upper()
+    include_lounge = str(app.form.get("include_lounge", "1") or "1").strip().lower() in ("1", "true", "on", "yes")
+
+    def _parse_int(val: Any) -> int | None:
+        s = str(val or "").strip()
+        if not s:
+            return None
+        try:
+            return int(s)
+        except ValueError:
+            return None
+
+    year_from = _parse_int(app.form.get("year_from"))
+    year_to = _parse_int(app.form.get("year_to"))
+    limit = _parse_int(app.form.get("limit")) or 200
+    limit = max(1, min(500, limit))
+
+    # Require at least one criterion to avoid dumping the entire library
+    if not any([player_a, player_b, result, eco, year_from is not None, year_to is not None]):
+        return b""
+
+    pgns: list[str] = []
+
+    # 1. Optionally search saved Lounge games in SQLite
+    if include_lounge:
+        l_where = ["pgn IS NOT NULL", "trim(pgn) != ''"]
+        l_params: list[Any] = []
+        pa = player_a.lower()
+        pb = player_b.lower()
+        if ignore_colors:
+            if pa and pb:
+                l_where.append(
+                    "((LOWER(white_name) LIKE ? AND LOWER(black_name) LIKE ?) "
+                    "OR (LOWER(white_name) LIKE ? AND LOWER(black_name) LIKE ?))"
+                )
+                l_params.extend([f"%{pa}%", f"%{pb}%", f"%{pb}%", f"%{pa}%"])
+            elif pa or pb:
+                p = pa or pb
+                l_where.append("(LOWER(white_name) LIKE ? OR LOWER(black_name) LIKE ?)")
+                l_params.extend([f"%{p}%", f"%{p}%"])
+        else:
+            if pa:
+                l_where.append("LOWER(white_name) LIKE ?")
+                l_params.append(f"%{pa}%")
+            if pb:
+                l_where.append("LOWER(black_name) LIKE ?")
+                l_params.append(f"%{pb}%")
+        if result in ("1-0", "0-1", "1/2-1/2"):
+            l_where.append("result = ?")
+            l_params.append(result)
+        if eco:
+            l_where.append("UPPER(eco) LIKE ?")
+            l_params.append(f"{eco}%")
+        if year_from is not None:
+            l_where.append("CAST(substr(COALESCE(NULLIF(finished_at, ''), created_at), 1, 4) AS INTEGER) >= ?")
+            l_params.append(year_from)
+        if year_to is not None:
+            l_where.append("CAST(substr(COALESCE(NULLIF(finished_at, ''), created_at), 1, 4) AS INTEGER) <= ?")
+            l_params.append(year_to)
+
+        l_rows = await db.fetchall(
+            f"SELECT pgn FROM lounge_games WHERE {' AND '.join(l_where)} ORDER BY id DESC LIMIT ?",
+            tuple([*l_params, limit]),
+        )
+        for r in l_rows:
+            txt = str(r.get("pgn") or "").strip()
+            if txt:
+                pgns.append(txt)
+
+    # 2. Search indexed disk PGNs in games/Library
+    remaining = max(0, limit - len(pgns))
+    if remaining > 0:
+        disk_pgns, _total = await search_library_disk(
+            LIBRARY_INDEX_PATH,
+            _library_root(),
+            player_a=player_a,
+            player_b=player_b,
+            ignore_colors=ignore_colors,
+            result=result,
+            eco=eco,
+            year_from=year_from,
+            year_to=year_to,
+            limit=remaining,
+        )
+        pgns.extend(disk_pgns)
+
+    return ("\n\n".join(pgns) + ("\n" if pgns else "")).encode("utf-8")
 
 
 @app.get("/api/library/collections", content_type="application/json; charset=utf-8")

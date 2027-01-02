@@ -336,6 +336,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="number"],
 textarea,
 select {
     width: 100%;
@@ -2718,6 +2719,65 @@ dialog.library-dialog::backdrop {
 .library-dialog-actions-center {
     justify-content: center;
 }
+
+/* -------------------------------------------------------------------------
+   Library Search Games Dialog
+   ------------------------------------------------------------------------- */
+
+.library-search-dialog {
+    width: min(680px, 95vw);
+    max-height: 88vh;
+}
+
+.library-search-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 0.75rem;
+}
+
+.library-search-form .oxi-field {
+    margin-bottom: 0;
+}
+
+.library-search-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+}
+
+.library-search-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.library-search-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    align-items: center;
+}
+
+.library-search-chk {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.library-search-bar-actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+@media (max-width: 600px) {
+    .library-search-grid,
+    .library-search-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 
 
 

@@ -30,10 +30,32 @@ function initLibraryRoom() {
     const gamesDlg = document.getElementById('games-dlg');
     const treeEl = document.getElementById('library-tree');
 
+    const searchDlg = document.getElementById('search-games-dlg');
+    const searchForm = document.getElementById('library-search-form');
+    const lsPlayerA = document.getElementById('ls-player-a');
+    const lsPlayerB = document.getElementById('ls-player-b');
+    const lsLblA = document.getElementById('ls-lbl-a');
+    const lsLblB = document.getElementById('ls-lbl-b');
+    const lsIgnoreColors = document.getElementById('ls-ignore-colors');
+    const lsIncludeLounge = document.getElementById('ls-include-lounge');
+    const lsResult = document.getElementById('ls-result');
+    const lsEco = document.getElementById('ls-eco');
+    const lsYearFrom = document.getElementById('ls-year-from');
+    const lsYearTo = document.getElementById('ls-year-to');
+    const lsResultsPanel = document.getElementById('ls-results-panel');
+    const lsResultsList = document.getElementById('ls-results-list');
+    const lsResultsCount = document.getElementById('ls-results-count');
+
     const labels = {
         noGame: root.dataset.noGame || 'Choose a game from the library to begin.',
         loadingGames: root.dataset.loadingGames || 'Loading games…',
         emptyFolder: root.dataset.emptyFolder || 'No games in this folder.',
+        searchEmpty: root.dataset.searchEmpty || 'No games matched your search criteria.',
+        searchNeedFilter: root.dataset.searchNeedFilter || 'Enter at least one search criterion.',
+        lblWhite: root.dataset.lblWhite || 'White player',
+        lblBlack: root.dataset.lblBlack || 'Black player',
+        lblPlayerA: root.dataset.lblPlayerA || 'Player A',
+        lblPlayerB: root.dataset.lblPlayerB || 'Player B',
         ply: root.dataset.plyLabel || 'Move',
         noMoves: root.dataset.noMoves || 'No moves yet.',
         copied: root.dataset.copied || 'Copied!',
@@ -45,7 +67,7 @@ function initLibraryRoom() {
     let currentGameLabel = '';
     let pendingGameLabel = '';
     let activeGen = 0;
-    let openPgnCtx = null; // { url, panelEl, leavesEl, btnEl, countEl }
+    let openPgnCtx = null; // { url, panelEl, leavesEl, btnEl, countEl, dlgEl }
     let treeLoaded = false;
 
     const BOOK_PALETTES = ['forest', 'burgundy', 'navy', 'leather', 'olive', 'espresso'];
@@ -124,10 +146,12 @@ function initLibraryRoom() {
 
     const collapseOpenPgn = () => {
         if (!openPgnCtx) return;
-        openPgnCtx.panelEl.hidden = true;
-        openPgnCtx.leavesEl.replaceChildren();
-        openPgnCtx.btnEl.classList.remove('is-open');
-        openPgnCtx.btnEl.setAttribute('aria-expanded', 'false');
+        if (openPgnCtx.panelEl) openPgnCtx.panelEl.hidden = true;
+        if (openPgnCtx.leavesEl) openPgnCtx.leavesEl.replaceChildren();
+        if (openPgnCtx.btnEl) {
+            openPgnCtx.btnEl.classList.remove('is-open');
+            openPgnCtx.btnEl.setAttribute('aria-expanded', 'false');
+        }
         openPgnCtx = null;
     };
 
@@ -151,14 +175,15 @@ function initLibraryRoom() {
             lblSpan.textContent = data.label;
             leafBtn.appendChild(lblSpan);
 
+            const dlgToClose = openPgnCtx.dlgEl || gamesDlg;
             leafBtn.addEventListener('click', () => {
                 pendingGameLabel = data.label;
                 worker.postMessage({
                     type: 'GET_BINARY_GAME',
                     id: data.id,
                 });
-                if (gamesDlg && gamesDlg.open) {
-                    gamesDlg.close('ok');
+                if (dlgToClose && dlgToClose.open) {
+                    dlgToClose.close('ok');
                 }
             });
 
@@ -176,7 +201,7 @@ function initLibraryRoom() {
             if (data.count === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'lib-tree-status';
-                empty.textContent = labels.emptyFolder;
+                empty.textContent = openPgnCtx.emptyText || labels.emptyFolder;
                 openPgnCtx.leavesEl.appendChild(empty);
             }
         } else if (data.type === 'FULL_GAME_BINARY') {
@@ -467,6 +492,90 @@ function initLibraryRoom() {
         gamesDlg.showModal();
     });
 
+    // Search Games modal controls
+    const syncPlayerLabels = () => {
+        if (!lsLblA || !lsLblB || !lsIgnoreColors) return;
+        const anyColor = lsIgnoreColors.checked;
+        lsLblA.textContent = anyColor ? labels.lblPlayerA : labels.lblWhite;
+        lsLblB.textContent = anyColor ? labels.lblPlayerB : labels.lblBlack;
+    };
+    if (lsIgnoreColors) {
+        lsIgnoreColors.addEventListener('change', syncPlayerLabels);
+        syncPlayerLabels();
+    }
+
+    const btnSearchGames = document.getElementById('btn-search-games');
+    if (btnSearchGames && searchDlg) {
+        btnSearchGames.addEventListener('click', () => {
+            searchDlg.showModal();
+            if (lsPlayerA) lsPlayerA.focus();
+        });
+    }
+
+    const btnClearSearch = document.getElementById('btn-clear-search');
+    if (btnClearSearch && searchForm) {
+        btnClearSearch.addEventListener('click', () => {
+            searchForm.reset();
+            if (lsIncludeLounge) lsIncludeLounge.checked = true;
+            syncPlayerLabels();
+            if (lsResultsPanel) lsResultsPanel.hidden = true;
+            if (lsResultsList) lsResultsList.replaceChildren();
+            if (lsResultsCount) lsResultsCount.hidden = true;
+        });
+    }
+
+    if (searchForm && lsResultsPanel && lsResultsList && lsResultsCount) {
+        searchForm.addEventListener('submit', (ev) => {
+            ev.preventDefault();
+            const pa = (lsPlayerA?.value || '').trim();
+            const pb = (lsPlayerB?.value || '').trim();
+            const ign = Boolean(lsIgnoreColors?.checked);
+            const res = (lsResult?.value || '').trim();
+            const eco = (lsEco?.value || '').trim().toUpperCase();
+            const yf = (lsYearFrom?.value || '').trim();
+            const yt = (lsYearTo?.value || '').trim();
+            const incLounge = Boolean(lsIncludeLounge?.checked);
+
+            if (!pa && !pb && !res && !eco && !yf && !yt) {
+                lsResultsPanel.hidden = false;
+                lsResultsCount.hidden = true;
+                lsResultsList.innerHTML = `<div class="lib-tree-status">${labels.searchNeedFilter}</div>`;
+                return;
+            }
+
+            const params = new URLSearchParams();
+            if (pa) params.set('player_a', pa);
+            if (pb) params.set('player_b', pb);
+            if (ign) params.set('ignore_colors', '1');
+            if (res) params.set('result', res);
+            if (eco) params.set('eco', eco);
+            if (yf) params.set('year_from', yf);
+            if (yt) params.set('year_to', yt);
+            params.set('include_lounge', incLounge ? '1' : '0');
+
+            collapseOpenPgn();
+            lsResultsPanel.hidden = false;
+            lsResultsCount.hidden = true;
+            lsResultsList.innerHTML = `<div class="lib-tree-status">${labels.loadingGames}</div>`;
+
+            const url = `/api/library/search?${params.toString()}`;
+            openPgnCtx = {
+                url,
+                panelEl: lsResultsPanel,
+                leavesEl: lsResultsList,
+                btnEl: null,
+                countEl: lsResultsCount,
+                dlgEl: searchDlg,
+                emptyText: labels.searchEmpty,
+            };
+            worker.postMessage({
+                type: 'LOAD_FILE',
+                url,
+                filename: 'search.pgn',
+            });
+        });
+    }
+
     // Navigation buttons
     document.getElementById('btn-first').addEventListener('click', () => board.goFirst());
     document.getElementById('btn-prev').addEventListener('click', () => board.goPrev());
@@ -536,7 +645,7 @@ function initLibraryRoom() {
 
     // Keyboard navigation
     window.addEventListener('keydown', (ev) => {
-        if (gamesDlg.open) return;
+        if (gamesDlg.open || (searchDlg && searchDlg.open)) return;
         const tag = document.activeElement?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (ev.key === 'ArrowLeft') {
