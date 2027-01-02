@@ -306,10 +306,6 @@ function initLibraryRoom() {
             const rowEl = document.createElement('div');
             rowEl.className = 'shelf-books-row';
 
-            const plankEl = document.createElement('div');
-            plankEl.className = 'shelf-plank';
-            plankEl.setAttribute('aria-hidden', 'true');
-
             // Open-book parchment panel for whichever volume is pulled from this shelf
             const panelEl = document.createElement('div');
             panelEl.className = 'book-open-panel';
@@ -339,7 +335,7 @@ function initLibraryRoom() {
                 rowEl.appendChild(renderBookSpine(bk, panelEl, panelTitle, panelCount, leavesEl));
             }
 
-            bayEl.append(rowEl, plankEl, panelEl);
+            bayEl.append(rowEl, panelEl);
             bodyEl.appendChild(bayEl);
         }
 
