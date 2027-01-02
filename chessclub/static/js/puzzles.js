@@ -21,6 +21,10 @@ function initPuzzlesRoom() {
     const loadingEl = document.getElementById('puzzles-loading');
     const diffSelect = document.getElementById('puz-difficulty');
     const themeSelect = document.getElementById('puz-theme');
+    const setSizeSelect = document.getElementById('puz-set-size');
+    const progressTextEl = document.getElementById('puz-progress-text');
+    const moveProgressEl = document.getElementById('puz-move-progress');
+    const progressBarEl = document.getElementById('puz-progress-bar');
     const idBadge = document.getElementById('puz-id-badge');
     const ratingBadge = document.getElementById('puz-rating-badge');
     const streakBadge = document.getElementById('puz-streak-badge');
@@ -47,21 +51,77 @@ function initPuzzlesRoom() {
         ratingLabel: root.dataset.ratingLabel || 'Rating',
         solvedLabel: root.dataset.solvedLabel || 'Solved',
         streakLabel: root.dataset.streakLabel || 'Streak',
+        problemOf: root.dataset.problemOf || 'Problem {n} of {total}',
+        moveOf: root.dataset.moveOf || 'Move {n} of {total}',
+        setComplete: root.dataset.setComplete || 'Set complete! ({clean}/{total} clean)',
+        newSet: root.dataset.newSet || 'New Set',
+        nextLabel: root.dataset.nextLabel || 'Next Puzzle',
     };
 
     const STATS_KEY = 'chessclub_puzzle_stats';
     const PRACTICE_STATE_KEY = 'chessclub_practice_state';
 
-    let stats = { solved: 0, streak: 0, difficulty: 'intermediate', theme: '' };
+    let stats = {
+        solved: 0,
+        streak: 0,
+        difficulty: 'intermediate',
+        theme: '',
+        setSize: 10,
+        setResults: [], // array of 'clean' | 'retry' | 'fail'
+    };
     try {
         const raw = sessionStorage.getItem(STATS_KEY);
         if (raw) Object.assign(stats, JSON.parse(raw));
+        if (!Array.isArray(stats.setResults)) stats.setResults = [];
+        if (![5, 10, 20].includes(Number(stats.setSize))) stats.setSize = 10;
     } catch (_) {}
 
     const saveStats = () => {
         try {
             sessionStorage.setItem(STATS_KEY, JSON.stringify(stats));
         } catch (_) {}
+    };
+
+    const renderProgress = () => {
+        const total = Number(stats.setSize) || 10;
+        const doneCount = stats.setResults.length;
+        const currentNum = Math.min(total, doneCount + (puzzleDone ? 0 : 1));
+        if (progressTextEl) {
+            progressTextEl.textContent = L.problemOf
+                .replace('{n}', String(Math.max(1, currentNum)))
+                .replace('{total}', String(total));
+        }
+        if (moveProgressEl) {
+            if (currentPuzzle && Array.isArray(currentPuzzle.moves) && currentPuzzle.moves.length >= 2) {
+                const totalSolverMoves = Math.floor(currentPuzzle.moves.length / 2);
+                const doneSolverMoves = Math.min(totalSolverMoves, Math.floor(stepIdx / 2));
+                const curMove = puzzleDone ? totalSolverMoves : Math.min(totalSolverMoves, doneSolverMoves + 1);
+                moveProgressEl.textContent = L.moveOf
+                    .replace('{n}', String(curMove))
+                    .replace('{total}', String(totalSolverMoves));
+            } else {
+                moveProgressEl.textContent = '';
+            }
+        }
+        if (progressBarEl) {
+            progressBarEl.setAttribute('aria-valuemax', String(total));
+            progressBarEl.setAttribute('aria-valuenow', String(doneCount));
+            progressBarEl.replaceChildren();
+            for (let i = 0; i < total; i++) {
+                const seg = document.createElement('span');
+                seg.className = 'puz-prog-seg';
+                if (i < doneCount) {
+                    seg.classList.add(`is-${stats.setResults[i]}`);
+                } else if (i === doneCount && !puzzleDone) {
+                    seg.classList.add('is-current');
+                }
+                progressBarEl.appendChild(seg);
+            }
+        }
+        if (btnNextPuzzle) {
+            const setFinished = doneCount >= total && puzzleDone;
+            btnNextPuzzle.textContent = setFinished ? `${L.newSet} \u2192` : `${L.nextLabel} \u2192`;
+        }
     };
 
     const renderStats = () => {
@@ -168,6 +228,7 @@ function initPuzzlesRoom() {
 
         btnHint.disabled = true;
         btnSolution.disabled = true;
+        renderProgress();
         setBanner(solverColor === 'w' ? L.findWhite : L.findBlack, 'info');
 
         // Auto-play opponent's setup move Moves[0]
@@ -178,6 +239,7 @@ function initPuzzlesRoom() {
             board.mode = 'PLAY';
             btnHint.disabled = false;
             btnSolution.disabled = false;
+            renderProgress();
         }, 420);
     };
 
@@ -217,15 +279,33 @@ function initPuzzlesRoom() {
         btnSolution.disabled = true;
         clearHint();
         revealThemes();
+
+        const outcome = asSolved ? (failedAttempt ? 'retry' : 'clean') : 'fail';
+        if (stats.setResults.length < Number(stats.setSize)) {
+            stats.setResults.push(outcome);
+        }
+
         if (asSolved) {
             stats.solved += 1;
             if (!failedAttempt) stats.streak += 1;
-            saveStats();
-            renderStats();
-            setBanner(`\u2713 ${L.solved}`, 'ok');
             if (window.chessSounds && typeof window.chessSounds.playOffer === 'function') {
                 window.chessSounds.playOffer();
             }
+        }
+        saveStats();
+        renderStats();
+        renderProgress();
+
+        const total = Number(stats.setSize) || 10;
+        if (stats.setResults.length >= total) {
+            const clean = stats.setResults.filter((r) => r === 'clean').length;
+            const prefix = asSolved ? `\u2713 ${L.solved} — ` : `${L.solutionShown} — `;
+            setBanner(
+                prefix + L.setComplete.replace('{clean}', String(clean)).replace('{total}', String(total)),
+                asSolved ? 'ok' : 'info'
+            );
+        } else if (asSolved) {
+            setBanner(`\u2713 ${L.solved}`, 'ok');
         } else {
             setBanner(L.solutionShown, 'info');
         }
@@ -262,6 +342,7 @@ function initPuzzlesRoom() {
                     finishPuzzle(true);
                 } else {
                     board.mode = 'PLAY';
+                    renderProgress();
                     setBanner(solverColor === 'w' ? L.findWhite : L.findBlack, 'info');
                 }
             }, 380);
@@ -331,7 +412,20 @@ function initPuzzlesRoom() {
         stepNext();
     });
 
-    btnNextPuzzle.addEventListener('click', () => fetchNextPuzzle());
+    btnNextPuzzle.addEventListener('click', () => {
+        const total = Number(stats.setSize) || 10;
+        if (stats.setResults.length >= total) {
+            stats.setResults = [];
+            saveStats();
+        } else if (currentPuzzle && !puzzleDone) {
+            // Skipped before solving
+            stats.setResults.push('fail');
+            stats.streak = 0;
+            saveStats();
+            renderStats();
+        }
+        fetchNextPuzzle();
+    });
 
     diffSelect.addEventListener('change', () => {
         stats.difficulty = diffSelect.value;
@@ -343,6 +437,14 @@ function initPuzzlesRoom() {
         saveStats();
         fetchNextPuzzle();
     });
+    if (setSizeSelect) {
+        setSizeSelect.addEventListener('change', () => {
+            stats.setSize = Number(setSizeSelect.value) || 10;
+            stats.setResults = [];
+            saveStats();
+            renderProgress();
+        });
+    }
 
     // Navigation & board controls
     document.getElementById('btn-first').addEventListener('click', () => board.goFirst());
@@ -405,7 +507,9 @@ function initPuzzlesRoom() {
 
         if (stats.difficulty) diffSelect.value = stats.difficulty;
         if (stats.theme) themeSelect.value = stats.theme;
+        if (setSizeSelect) setSizeSelect.value = String(stats.setSize || 10);
         renderStats();
+        renderProgress();
 
         loadingEl.style.display = 'none';
         board.style.display = 'flex';

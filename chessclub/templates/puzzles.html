@@ -25,7 +25,12 @@
      data-hint-move="{{ t.puzzles_hint_move }}"
      data-rating-label="{{ t.puzzles_rating }}"
      data-solved-label="{{ t.puzzles_solved_count }}"
-     data-streak-label="{{ t.puzzles_streak }}">
+     data-streak-label="{{ t.puzzles_streak }}"
+     data-problem-of="{{ t.puzzles_problem_of }}"
+     data-move-of="{{ t.puzzles_move_of }}"
+     data-set-complete="{{ t.puzzles_set_complete }}"
+     data-new-set="{{ t.puzzles_new_set }}"
+     data-next-label="{{ t.puzzles_next }}">
 
     <div class="practice-header">
         <h1>&#9819; {{ t.puzzles_heading }}</h1>
@@ -55,7 +60,7 @@
         </div>
 
         <section class="card practice-panel">
-            <div class="puzzles-filters">
+            <div class="puzzles-filters puzzles-filters-3">
                 <div class="oxi-field" style="margin-bottom: 0;">
                     <label for="puz-difficulty">{{ t.puzzles_difficulty }}</label>
                     <select id="puz-difficulty">
@@ -87,6 +92,22 @@
                         <option value="opening">{{ t.puzzles_t_opening }}</option>
                     </select>
                 </div>
+                <div class="oxi-field" style="margin-bottom: 0;">
+                    <label for="puz-set-size">{{ t.puzzles_set_size }}</label>
+                    <select id="puz-set-size">
+                        <option value="5">5</option>
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="puzzles-progress-wrap" id="puz-progress-wrap">
+                <div class="puzzles-progress-head">
+                    <span id="puz-progress-text" class="puzzles-progress-text"></span>
+                    <span id="puz-move-progress" class="puzzles-move-progress"></span>
+                </div>
+                <div id="puz-progress-bar" class="puzzles-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="1"></div>
             </div>
 
             <div class="puzzles-meta-bar">

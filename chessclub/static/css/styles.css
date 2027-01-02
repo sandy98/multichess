@@ -2789,6 +2789,58 @@ dialog.library-dialog::backdrop {
     margin-bottom: 0.65rem;
 }
 
+.puzzles-filters-3 {
+    grid-template-columns: 1fr 1fr 78px;
+}
+
+.puzzles-progress-wrap {
+    margin-bottom: 0.65rem;
+}
+
+.puzzles-progress-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+}
+
+.puzzles-move-progress {
+    color: var(--oxi-muted);
+    font-weight: 600;
+}
+
+.puzzles-progress-bar {
+    display: flex;
+    gap: 4px;
+    height: 10px;
+}
+
+.puz-prog-seg {
+    flex: 1 1 0;
+    border-radius: 999px;
+    background: rgba(128, 128, 128, 0.22);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.puz-prog-seg.is-current {
+    background: rgba(212, 175, 55, 0.75);
+}
+
+.puz-prog-seg.is-clean {
+    background: #22c55e;
+}
+
+.puz-prog-seg.is-retry {
+    background: #f59e0b;
+}
+
+.puz-prog-seg.is-fail {
+    background: #ef4444;
+}
+
 .puzzles-meta-bar {
     display: flex;
     flex-wrap: wrap;
