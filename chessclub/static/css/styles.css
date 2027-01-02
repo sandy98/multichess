@@ -2340,6 +2340,120 @@ dialog.library-dialog::backdrop {
     background: rgba(212, 175, 55, 0.18);
 }
 
+/* -------------------------------------------------------------------------
+   Library Tree Browser Dialog
+   ------------------------------------------------------------------------- */
+
+.library-tree-dialog {
+    width: min(560px, 94vw);
+    max-height: 85vh;
+}
+
+.library-tree {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    max-height: 58vh;
+    overflow-y: auto;
+    padding: 0.45rem;
+    border: 1px solid var(--oxi-border);
+    border-radius: 10px;
+    background: var(--oxi-bg);
+    margin-bottom: 0.85rem;
+}
+
+.lib-tree-branch {
+    display: flex;
+    flex-direction: column;
+}
+
+.lib-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: var(--oxi-text);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 0.42rem 0.55rem;
+    font-size: 0.93rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.lib-tree-row:hover {
+    background: rgba(212, 175, 55, 0.14);
+    border-color: rgba(212, 175, 55, 0.3);
+}
+
+.lib-tree-folder {
+    font-weight: 700;
+}
+
+.lib-tree-pgn {
+    font-weight: 600;
+}
+
+.lib-tree-leaf {
+    font-size: 0.88rem;
+    padding: 0.35rem 0.55rem;
+}
+
+.lib-tree-chev {
+    width: 0.9rem;
+    flex: 0 0 0.9rem;
+    text-align: center;
+    color: var(--oxi-muted);
+    font-size: 0.8rem;
+}
+
+.lib-tree-icon {
+    flex: 0 0 auto;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.lib-tree-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lib-tree-count {
+    flex: 0 0 auto;
+    font-size: 0.74rem;
+}
+
+.lib-tree-children {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin-left: 1.15rem;
+    padding-left: 0.55rem;
+    border-left: 1px dashed var(--oxi-border);
+}
+
+.lib-tree-children[hidden] {
+    display: none;
+}
+
+.lib-tree-status {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.84rem;
+    color: var(--oxi-muted);
+    font-style: italic;
+}
+
+.library-dialog-actions-center {
+    justify-content: center;
+}
+
+
 
 
 

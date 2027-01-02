@@ -15,6 +15,7 @@
      data-board-theme="{{ board_theme }}"
      data-no-game="{{ t.library_no_game }}"
      data-loading-games="{{ t.library_loading_games }}"
+     data-empty-folder="{{ t.library_empty_folder }}"
      data-ply-label="{{ t.library_ply }}"
      data-no-moves="{{ t.lounge_no_moves }}"
      data-copied="{{ t.practice_copied }}">
@@ -88,25 +89,16 @@
         </section>
     </div>
 
-    <dialog id="games-dlg" class="library-dialog">
+    <dialog id="games-dlg" class="library-dialog library-tree-dialog">
         <div class="library-dialog-header">
             <img src="/img/knight-logo.png" alt="Library" class="sf-hint-icon">
             <h2>{{ t.library_memorable_games }}</h2>
         </div>
+        <div id="library-tree" class="library-tree" role="tree">
+            <p class="lounge-empty">{{ t.library_loading_games }}</p>
+        </div>
         <form method="dialog">
-            <div class="oxi-field">
-                <label for="pgn-list">{{ t.library_collections }}</label>
-                <select id="pgn-list" name="pgn-list"></select>
-            </div>
-            <div class="oxi-field">
-                <label for="game-list">
-                    {{ t.library_games }}
-                    <span class="oxi-badge" id="games-count-badge" style="margin-left: 0.4rem;" hidden></span>
-                </label>
-                <select id="game-list" name="game-list" autofocus></select>
-            </div>
-            <div class="library-dialog-actions">
-                <button type="submit" class="btn btn-accent" value="ok">{{ t.library_ok }}</button>
+            <div class="library-dialog-actions library-dialog-actions-center">
                 <button type="submit" class="btn btn-danger" value="cancel">{{ t.library_cancel }}</button>
             </div>
         </form>

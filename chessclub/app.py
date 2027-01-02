@@ -8,6 +8,7 @@ import random
 import time
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from countries import (
     DEFAULT_AVATAR,
@@ -35,6 +36,7 @@ from oxi.tina.websocket import WebSocket, WSDisconnection
 
 BASE_DIR = Path(__file__).resolve().parent
 GAMES_DIR = BASE_DIR.parent / "games"
+LIBRARY_DIR = GAMES_DIR / "Library"
 CLUB_NAME = "4Knights"
 ASSET_VERSION = str(int(time.time()))
 app = OxiApp("chessclub", template_dir=str(BASE_DIR / "templates"))
@@ -724,6 +726,115 @@ _MONTH_NAMES = {
 }
 
 
+def _library_root() -> Path:
+    return LIBRARY_DIR if LIBRARY_DIR.is_dir() else GAMES_DIR
+
+
+def _format_library_name(raw: str) -> str:
+    return raw.replace("-", " ").replace("_", " ").title()
+
+
+def _scan_library_dir(directory: Path, root: Path) -> list[dict[str, Any]]:
+    """Recursively scan directory for subfolders and .pgn files (ignoring .json and Puzzles)."""
+    if not directory.is_dir():
+        return []
+    folders: list[dict[str, Any]] = []
+    pgns: list[dict[str, Any]] = []
+    skip_dirs = {"puzzles", "data"}
+    try:
+        entries = sorted(directory.iterdir(), key=lambda p: p.name.lower())
+    except OSError:
+        return []
+
+    for entry in entries:
+        if entry.name.startswith("."):
+            continue
+        if entry.is_dir():
+            if directory == root and entry.name.lower() in skip_dirs:
+                continue
+            children = _scan_library_dir(entry, root)
+            if children:
+                folders.append({
+                    "type": "folder",
+                    "name": _format_library_name(entry.name),
+                    "children": children,
+                })
+        elif entry.is_file() and entry.suffix.lower() == ".pgn":
+            rel = entry.relative_to(root).as_posix()
+            pgns.append({
+                "type": "pgn",
+                "name": _format_library_name(entry.stem),
+                "url": f"/api/library/pgn?path={quote(rel, safe='/')}",
+            })
+    return folders + pgns
+
+
+@app.get("/api/library/tree", content_type="application/json; charset=utf-8")
+async def library_tree():
+    await _ensure_db()
+    lang = _current_lang()
+    months = _MONTH_NAMES.get(lang, _MONTH_NAMES["en"])
+    lounge_branch_name = translate(lang, "library_lounge_games")
+
+    # 1. Dynamic branch: Lounge Games grouped by Year / Month
+    lounge_children: list[dict[str, Any]] = []
+    rows = await db.fetchall(
+        "SELECT substr(COALESCE(NULLIF(finished_at, ''), created_at), 1, 7) AS ym, "
+        "COUNT(*) AS cnt "
+        "FROM lounge_games "
+        "WHERE pgn IS NOT NULL AND trim(pgn) != '' "
+        "GROUP BY ym "
+        "ORDER BY ym DESC"
+    )
+    for row in rows:
+        ym = str(row.get("ym") or "")
+        cnt = int(row.get("cnt") or 0)
+        if len(ym) == 7 and ym[4] == "-" and cnt > 0:
+            try:
+                yr = int(ym[:4])
+                mo = int(ym[5:7])
+            except ValueError:
+                continue
+            if 1 <= mo <= 12:
+                lounge_children.append({
+                    "type": "pgn",
+                    "name": f"{yr} / {months[mo]} ({cnt})",
+                    "url": f"/api/saved_lounge_games/{yr}/{mo}",
+                    "count": cnt,
+                    "source": "lounge",
+                })
+
+    tree: list[dict[str, Any]] = [
+        {
+            "type": "folder",
+            "name": lounge_branch_name,
+            "source": "lounge",
+            "children": lounge_children,
+        }
+    ]
+
+    # 2. Static disk branches under games/Library (recursively)
+    root = _library_root()
+    tree.extend(_scan_library_dir(root, root))
+    return json.dumps(tree, ensure_ascii=False).encode("utf-8")
+
+
+@app.get("/api/library/pgn", content_type="text/plain; charset=utf-8")
+async def library_pgn_by_path():
+    rel = str(app.form.get("path", "") or "").strip()
+    if not rel or not rel.lower().endswith(".pgn") or "\\" in rel or ".." in rel:
+        return b""
+    root = _library_root().resolve()
+    target = (root / rel).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError:
+        return b""
+    if not target.is_file():
+        return b""
+    return target.read_bytes()
+
+
 @app.get("/api/library/collections", content_type="application/json; charset=utf-8")
 async def library_collections():
     await _ensure_db()
@@ -781,8 +892,9 @@ async def library_pgn_file(filename: str):
         or ".." in filename
     ):
         return b""
-    target = (GAMES_DIR / filename).resolve()
-    if not target.is_file() or target.parent != GAMES_DIR.resolve():
+    root = _library_root().resolve()
+    target = (root / filename).resolve()
+    if not target.is_file() or target.parent != root:
         return b""
     return target.read_bytes()
 

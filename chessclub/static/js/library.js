@@ -28,13 +28,12 @@ function initLibraryRoom() {
     const themesSelect = document.getElementById('cbo-themes');
 
     const gamesDlg = document.getElementById('games-dlg');
-    const pgnList = document.getElementById('pgn-list');
-    const gameList = document.getElementById('game-list');
-    const gamesCountBadge = document.getElementById('games-count-badge');
+    const treeEl = document.getElementById('library-tree');
 
     const labels = {
         noGame: root.dataset.noGame || 'Choose a game from the library to begin.',
         loadingGames: root.dataset.loadingGames || 'Loading games…',
+        emptyFolder: root.dataset.emptyFolder || 'No games in this folder.',
         ply: root.dataset.plyLabel || 'Move',
         noMoves: root.dataset.noMoves || 'No moves yet.',
         copied: root.dataset.copied || 'Copied!',
@@ -44,7 +43,10 @@ function initLibraryRoom() {
     const PRACTICE_STATE_KEY = 'chessclub_practice_state';
 
     let currentGameLabel = '';
+    let pendingGameLabel = '';
     let activeGen = 0;
+    let openPgnCtx = null; // { url, leavesEl, rowEl, badgeEl, iconEl, chevEl }
+    let treeLoaded = false;
 
     const saveState = () => {
         try {
@@ -111,27 +113,66 @@ function initLibraryRoom() {
     // PGN Web Worker for off-thread parsing & zero-copy binary transfer
     const worker = new Worker('/js/pgn-worker.js', { type: 'module' });
 
+    const collapseOpenPgn = () => {
+        if (!openPgnCtx) return;
+        openPgnCtx.leavesEl.hidden = true;
+        openPgnCtx.leavesEl.replaceChildren();
+        openPgnCtx.rowEl.setAttribute('aria-expanded', 'false');
+        openPgnCtx.iconEl.textContent = openPgnCtx.closedIcon;
+        openPgnCtx.chevEl.textContent = '▸';
+        openPgnCtx = null;
+    };
+
     worker.onmessage = (ev) => {
         const data = ev.data;
         if (data.type === 'GAME_HEADER') {
             if (data.gen && data.gen < activeGen) return;
             activeGen = data.gen || activeGen;
-            const opt = document.createElement('option');
-            opt.textContent = data.label;
-            opt.value = String(data.id);
-            gameList.add(opt);
-            if (gameList.options.length === 1) {
-                gameList.selectedIndex = 0;
-            }
-            gamesCountBadge.textContent = String(gameList.options.length);
-            gamesCountBadge.hidden = false;
+            if (!openPgnCtx) return;
+
+            const loadingNode = openPgnCtx.leavesEl.querySelector('.lib-tree-status');
+            if (loadingNode) loadingNode.remove();
+
+            const leafBtn = document.createElement('button');
+            leafBtn.type = 'button';
+            leafBtn.className = 'lib-tree-row lib-tree-leaf';
+            leafBtn.setAttribute('role', 'treeitem');
+            leafBtn.innerHTML = '<span class="lib-tree-icon" aria-hidden="true">&#9823;</span>';
+            const lblSpan = document.createElement('span');
+            lblSpan.className = 'lib-tree-label';
+            lblSpan.textContent = data.label;
+            leafBtn.appendChild(lblSpan);
+
+            leafBtn.addEventListener('click', () => {
+                pendingGameLabel = data.label;
+                worker.postMessage({
+                    type: 'GET_BINARY_GAME',
+                    id: data.id,
+                });
+                if (gamesDlg && gamesDlg.open) {
+                    gamesDlg.close('ok');
+                }
+            });
+
+            openPgnCtx.leavesEl.appendChild(leafBtn);
+            const count = openPgnCtx.leavesEl.querySelectorAll('.lib-tree-leaf').length;
+            openPgnCtx.badgeEl.textContent = String(count);
+            openPgnCtx.badgeEl.hidden = false;
         } else if (data.type === 'LOAD_DONE') {
             if (data.gen && data.gen < activeGen) return;
-            gamesCountBadge.textContent = String(data.count);
-            gamesCountBadge.hidden = false;
+            if (!openPgnCtx) return;
+            const loadingNode = openPgnCtx.leavesEl.querySelector('.lib-tree-status');
+            if (loadingNode) loadingNode.remove();
+            openPgnCtx.badgeEl.textContent = String(data.count);
+            openPgnCtx.badgeEl.hidden = false;
+            if (data.count === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'lib-tree-status';
+                empty.textContent = labels.emptyFolder;
+                openPgnCtx.leavesEl.appendChild(empty);
+            }
         } else if (data.type === 'FULL_GAME_BINARY') {
-            const selectedOpt = gameList.options[gameList.selectedIndex];
-            currentGameLabel = selectedOpt ? selectedOpt.textContent : '';
+            currentGameLabel = pendingGameLabel || '';
             board.fromBinary(data.buffer);
             board.setHeader('ECO', board.eco);
             board.goFirst();
@@ -140,38 +181,148 @@ function initLibraryRoom() {
         }
     };
 
-    const loadCollection = (collectionUrl) => {
-        if (!collectionUrl) return;
-        gameList.replaceChildren();
-        gamesCountBadge.textContent = labels.loadingGames;
-        gamesCountBadge.hidden = false;
-        const url = collectionUrl.startsWith('/')
-            ? collectionUrl
-            : `/api/library/pgn/${encodeURIComponent(collectionUrl)}`;
-        worker.postMessage({
-            type: 'LOAD_FILE',
-            url,
-            filename: 'games.pgn',
+    const renderTreeNode = (node) => {
+        const branch = document.createElement('div');
+        branch.className = 'lib-tree-branch';
+
+        if (node.type === 'folder') {
+            const rowBtn = document.createElement('button');
+            rowBtn.type = 'button';
+            rowBtn.className = 'lib-tree-row lib-tree-folder';
+            rowBtn.setAttribute('role', 'treeitem');
+            rowBtn.setAttribute('aria-expanded', 'false');
+
+            const chev = document.createElement('span');
+            chev.className = 'lib-tree-chev';
+            chev.textContent = '▸';
+
+            const icon = document.createElement('span');
+            icon.className = 'lib-tree-icon';
+            icon.textContent = '📁';
+
+            const label = document.createElement('span');
+            label.className = 'lib-tree-label';
+            label.textContent = node.name;
+
+            rowBtn.append(chev, icon, label);
+            branch.appendChild(rowBtn);
+
+            const childrenEl = document.createElement('div');
+            childrenEl.className = 'lib-tree-children';
+            childrenEl.setAttribute('role', 'group');
+            childrenEl.hidden = true;
+
+            if (Array.isArray(node.children) && node.children.length > 0) {
+                for (const child of node.children) {
+                    childrenEl.appendChild(renderTreeNode(child));
+                }
+            } else {
+                const empty = document.createElement('div');
+                empty.className = 'lib-tree-status';
+                empty.textContent = labels.emptyFolder;
+                childrenEl.appendChild(empty);
+            }
+            branch.appendChild(childrenEl);
+
+            rowBtn.addEventListener('click', () => {
+                const willOpen = childrenEl.hidden;
+                childrenEl.hidden = !willOpen;
+                rowBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                chev.textContent = willOpen ? '▾' : '▸';
+                icon.textContent = willOpen ? '📂' : '📁';
+            });
+            return branch;
+        }
+
+        // Secondary branch: PGN file (or dynamic Lounge year/month subfolder)
+        const isLoungeSubfolder = node.source === 'lounge';
+        const closedIcon = isLoungeSubfolder ? '📁' : '📄';
+        const openIcon = isLoungeSubfolder ? '📂' : '📖';
+
+        const rowBtn = document.createElement('button');
+        rowBtn.type = 'button';
+        rowBtn.className = 'lib-tree-row lib-tree-pgn';
+        rowBtn.setAttribute('role', 'treeitem');
+        rowBtn.setAttribute('aria-expanded', 'false');
+
+        const chev = document.createElement('span');
+        chev.className = 'lib-tree-chev';
+        chev.textContent = '▸';
+
+        const icon = document.createElement('span');
+        icon.className = 'lib-tree-icon';
+        icon.textContent = closedIcon;
+
+        const label = document.createElement('span');
+        label.className = 'lib-tree-label';
+        label.textContent = node.name;
+
+        const badge = document.createElement('span');
+        badge.className = 'oxi-badge lib-tree-count';
+        if (typeof node.count === 'number') {
+            badge.textContent = String(node.count);
+        } else {
+            badge.hidden = true;
+        }
+
+        rowBtn.append(chev, icon, label, badge);
+        branch.appendChild(rowBtn);
+
+        const leavesEl = document.createElement('div');
+        leavesEl.className = 'lib-tree-children lib-tree-leaves';
+        leavesEl.setAttribute('role', 'group');
+        leavesEl.hidden = true;
+        branch.appendChild(leavesEl);
+
+        rowBtn.addEventListener('click', () => {
+            const isCurrentlyOpen = openPgnCtx && openPgnCtx.rowEl === rowBtn;
+            if (isCurrentlyOpen) {
+                collapseOpenPgn();
+                return;
+            }
+            collapseOpenPgn();
+            openPgnCtx = {
+                url: node.url,
+                leavesEl,
+                rowEl: rowBtn,
+                badgeEl: badge,
+                iconEl: icon,
+                chevEl: chev,
+                closedIcon,
+            };
+            leavesEl.hidden = false;
+            leavesEl.innerHTML = `<div class="lib-tree-status">${labels.loadingGames}</div>`;
+            rowBtn.setAttribute('aria-expanded', 'true');
+            chev.textContent = '▾';
+            icon.textContent = openIcon;
+            worker.postMessage({
+                type: 'LOAD_FILE',
+                url: node.url,
+                filename: 'games.pgn',
+            });
         });
+
+        return branch;
     };
 
-    const loadCollectionsList = async () => {
+    const loadLibraryTree = async () => {
+        if (!treeEl) return;
+        treeEl.innerHTML = `<p class="lounge-empty">${labels.loadingGames}</p>`;
         try {
-            const res = await fetch('/api/library/collections', { credentials: 'same-origin' });
-            const items = await res.json();
-            pgnList.replaceChildren();
-            for (const item of items) {
-                const opt = document.createElement('option');
-                opt.value = item.url || `/api/library/pgn/${encodeURIComponent(item.file)}`;
-                opt.textContent = item.title;
-                pgnList.appendChild(opt);
+            const res = await fetch('/api/library/tree', { credentials: 'same-origin' });
+            const nodes = await res.json();
+            treeEl.replaceChildren();
+            if (!Array.isArray(nodes) || nodes.length === 0) {
+                treeEl.innerHTML = `<p class="lounge-empty">${labels.emptyFolder}</p>`;
+                return;
             }
-            if (pgnList.options.length > 0) {
-                pgnList.selectedIndex = 0;
-                loadCollection(pgnList.value);
+            for (const node of nodes) {
+                treeEl.appendChild(renderTreeNode(node));
             }
+            treeLoaded = true;
         } catch (err) {
-            console.error('Could not load library collections:', err);
+            console.error('Could not load library tree:', err);
+            treeEl.innerHTML = `<p class="lounge-empty">${labels.emptyFolder}</p>`;
         }
     };
 
@@ -213,7 +364,7 @@ function initLibraryRoom() {
             board.importState(saved.game);
         }
         syncUI();
-        loadCollectionsList();
+        loadLibraryTree();
     };
 
     let readyDone = false;
@@ -239,20 +390,8 @@ function initLibraryRoom() {
 
     // Dialog controls
     document.getElementById('btn-load-game').addEventListener('click', () => {
+        if (!treeLoaded) loadLibraryTree();
         gamesDlg.showModal();
-    });
-
-    pgnList.addEventListener('change', () => {
-        loadCollection(pgnList.value);
-    });
-
-    gamesDlg.addEventListener('close', () => {
-        if (gamesDlg.returnValue === 'ok' && gameList.value !== '') {
-            worker.postMessage({
-                type: 'GET_BINARY_GAME',
-                id: parseInt(gameList.value, 10),
-            });
-        }
     });
 
     // Navigation buttons
