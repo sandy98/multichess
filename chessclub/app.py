@@ -21,7 +21,7 @@ from countries import (
     seed_countries,
 )
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
-from library_search import ensure_library_index, search_library_disk
+from library_search import ensure_library_index, pgn_dedup_key, search_library_disk
 from lounge import (
     LoungeManager,
     POSTAL_CONTROLS,
@@ -867,6 +867,7 @@ async def library_search():
         return b""
 
     pgns: list[str] = []
+    seen_keys: set[str] = set()
 
     # 1. Optionally search saved Lounge games in SQLite
     if include_lounge:
@@ -912,7 +913,10 @@ async def library_search():
         for r in l_rows:
             txt = str(r.get("pgn") or "").strip()
             if txt:
-                pgns.append(txt)
+                k = pgn_dedup_key(txt)
+                if k not in seen_keys:
+                    seen_keys.add(k)
+                    pgns.append(txt)
 
     # 2. Search indexed disk PGNs in games/Library
     remaining = max(0, limit - len(pgns))
@@ -929,7 +933,11 @@ async def library_search():
             year_to=year_to,
             limit=remaining,
         )
-        pgns.extend(disk_pgns)
+        for p in disk_pgns:
+            k = pgn_dedup_key(p)
+            if k not in seen_keys:
+                seen_keys.add(k)
+                pgns.append(p)
 
     return ("\n\n".join(pgns) + ("\n" if pgns else "")).encode("utf-8")
 

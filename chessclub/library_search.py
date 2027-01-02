@@ -12,6 +12,24 @@ from typing import Any
 _TAG_RE = re.compile(rb'^\[([A-Za-z0-9_]+)\s+"(.*)"\]\s*$')
 _YEAR_RE = re.compile(r'(\d{4})')
 _SKIP_ROOT_DIRS = {"puzzles", "data"}
+_HEADER_LINE_RE = re.compile(r'^\[[^\]]*\]\s*$', re.MULTILINE)
+_COMMENT_RE = re.compile(r'\{[^}]*\}')
+_NAG_RE = re.compile(r'\$\d+')
+_MOVENUM_RE = re.compile(r'\b\d+\.+')
+_RESULT_TOK_RE = re.compile(r'\b(1-0|0-1|1/2-1/2|\*)\b')
+
+
+def pgn_dedup_key(pgn_text: str) -> str:
+    """Return a canonical move-sequence key to deduplicate identical games across collections."""
+    body = _HEADER_LINE_RE.sub("", pgn_text)
+    body = _COMMENT_RE.sub(" ", body)
+    body = _NAG_RE.sub(" ", body)
+    body = _MOVENUM_RE.sub(" ", body)
+    body = _RESULT_TOK_RE.sub(" ", body)
+    moves = " ".join(body.split())
+    if moves:
+        return f"m:{moves}"
+    return f"raw:{' '.join(pgn_text.split())}"
 
 _index_lock = asyncio.Lock()
 
@@ -274,6 +292,7 @@ def _query_disk_pgns_sync(
         where.append("year <= ?")
         params.append(year_to)
 
+    fetch_limit = min(limit * 4, 2000)
     where_sql = (" WHERE " + " AND ".join(where)) if where else ""
     conn = sqlite3.connect(str(index_db_path))
     try:
@@ -284,7 +303,7 @@ def _query_disk_pgns_sync(
         rows = cur.execute(
             f"SELECT rel_path, byte_offset, byte_length FROM games{where_sql} "
             "ORDER BY year DESC, id ASC LIMIT ?",
-            [*params, limit],
+            [*params, fetch_limit],
         ).fetchall()
     finally:
         conn.close()
@@ -294,7 +313,7 @@ def _query_disk_pgns_sync(
     for idx, (rel_path, offset, length) in enumerate(rows):
         by_file.setdefault(rel_path, []).append((idx, int(offset), int(length)))
 
-    pgns_out: list[str] = [""] * len(rows)
+    pgns_raw: list[str] = [""] * len(rows)
     root_resolved = library_root.resolve()
     for rel_path, spans in by_file.items():
         fpath = (root_resolved / rel_path).resolve()
@@ -309,11 +328,24 @@ def _query_disk_pgns_sync(
                 for idx, offset, length in spans:
                     fh.seek(offset)
                     chunk = fh.read(length)
-                    pgns_out[idx] = chunk.decode("utf-8", errors="replace").strip()
+                    pgns_raw[idx] = chunk.decode("utf-8", errors="replace").strip()
         except OSError:
             continue
 
-    return [p for p in pgns_out if p], total
+    seen_keys: set[str] = set()
+    unique_pgns: list[str] = []
+    for p in pgns_raw:
+        if not p:
+            continue
+        key = pgn_dedup_key(p)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        unique_pgns.append(p)
+        if len(unique_pgns) >= limit:
+            break
+
+    return unique_pgns, total
 
 
 async def ensure_library_index(index_db_path: Path, library_root: Path) -> None:
