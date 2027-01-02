@@ -22,6 +22,7 @@ from countries import (
 )
 from i18n import DEFAULT_LANG, SUPPORTED_LANGS, get_bundle, normalize_lang, translate
 from library_search import ensure_library_index, pgn_dedup_key, search_library_disk
+from puzzles import POPULAR_THEMES, get_random_puzzle
 from lounge import (
     LoungeManager,
     POSTAL_CONTROLS,
@@ -38,6 +39,7 @@ from oxi.tina.websocket import WebSocket, WSDisconnection
 BASE_DIR = Path(__file__).resolve().parent
 GAMES_DIR = BASE_DIR.parent / "games"
 LIBRARY_DIR = GAMES_DIR / "Library"
+PUZZLES_DIR = GAMES_DIR / "Puzzles"
 LIBRARY_INDEX_PATH = BASE_DIR / "data" / "library_index.sqlite"
 CLUB_NAME = "4Knights"
 ASSET_VERSION = str(int(time.time()))
@@ -710,6 +712,28 @@ async def practice():
 @app.get("/library")
 async def library():
     return await _render_page("library.html")
+
+
+@app.get("/puzzles")
+async def puzzles_page():
+    return await _render_page("puzzles.html")
+
+
+@app.get("/api/puzzles/next", content_type="application/json; charset=utf-8")
+async def api_puzzles_next():
+    difficulty = str(app.form.get("difficulty", "any") or "any").strip().lower()
+    theme = str(app.form.get("theme", "") or "").strip()
+    exclude_raw = str(app.form.get("exclude", "") or "").strip()
+    exclude_ids = {x.strip() for x in exclude_raw.split(",") if x.strip()} if exclude_raw else None
+    puz = await get_random_puzzle(
+        PUZZLES_DIR,
+        difficulty=difficulty,
+        theme=theme,
+        exclude_ids=exclude_ids,
+    )
+    if puz is None:
+        return json.dumps({"ok": False, "error": "not_found"}).encode("utf-8")
+    return json.dumps({"ok": True, "puzzle": puz}, ensure_ascii=False).encode("utf-8")
 
 
 _MONTH_NAMES = {

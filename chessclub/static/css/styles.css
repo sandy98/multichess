@@ -2778,6 +2778,84 @@ dialog.library-dialog::backdrop {
     }
 }
 
+/* -------------------------------------------------------------------------
+   Tactical Puzzles Room
+   ------------------------------------------------------------------------- */
+
+.puzzles-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 0.65rem;
+}
+
+.puzzles-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 0.6rem;
+}
+
+.puzzles-banner {
+    padding: 0.6rem 0.85rem;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.94rem;
+    margin-bottom: 0.65rem;
+    border: 1px solid var(--oxi-border);
+    background: var(--oxi-bg);
+}
+
+.puzzles-banner.is-ok {
+    border-color: rgba(34, 197, 94, 0.55);
+    background: rgba(34, 197, 94, 0.14);
+    color: #166534;
+}
+
+.puzzles-banner.is-err {
+    border-color: rgba(239, 68, 68, 0.55);
+    background: rgba(239, 68, 68, 0.14);
+    color: #991b1b;
+}
+
+[data-theme="chessy-dark"] .puzzles-banner.is-ok {
+    color: #86efac;
+}
+
+[data-theme="chessy-dark"] .puzzles-banner.is-err {
+    color: #fca5a5;
+}
+
+.puzzles-hint-box {
+    padding: 0.45rem 0.7rem;
+    border-radius: 8px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: rgba(212, 175, 55, 0.12);
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+}
+
+.puzzles-hint-box[hidden] {
+    display: none;
+}
+
+.puzzles-themes-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.65rem;
+}
+
+.puzzles-themes-wrap[hidden] {
+    display: none;
+}
+
+.puzzles-theme-pill {
+    font-size: 0.75rem;
+}
+
+
 
 
 

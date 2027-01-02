@@ -1,0 +1,129 @@
+{#extends "layout.html" #}
+
+{#block title #}{{ t.puzzles_title }} &mdash; {{ t.site_name }}{#endblock #}
+
+{#block extra_head #}
+<link rel="modulepreload" href="/js/chess.js">
+<link rel="preload" href="/js/chess.wasm" as="fetch" crossorigin>
+<script type="module" src="/js/chess-board.js?v={{ asset_v }}"></script>
+<script type="module" src="/js/puzzles.js?v={{ asset_v }}"></script>
+{#endblock #}
+
+{#block contents #}
+<div class="oxi-container practice-container"
+     id="puzzles-root"
+     data-board-theme="{{ board_theme }}"
+     data-loading="{{ t.puzzles_loading }}"
+     data-not-found="{{ t.puzzles_not_found }}"
+     data-find-white="{{ t.puzzles_find_white }}"
+     data-find-black="{{ t.puzzles_find_black }}"
+     data-good-move="{{ t.puzzles_good_move }}"
+     data-wrong-move="{{ t.puzzles_wrong_move }}"
+     data-solved="{{ t.puzzles_solved }}"
+     data-solution-shown="{{ t.puzzles_solution_shown }}"
+     data-hint-from="{{ t.puzzles_hint_from }}"
+     data-hint-move="{{ t.puzzles_hint_move }}"
+     data-rating-label="{{ t.puzzles_rating }}"
+     data-solved-label="{{ t.puzzles_solved_count }}"
+     data-streak-label="{{ t.puzzles_streak }}">
+
+    <div class="practice-header">
+        <h1>&#9819; {{ t.puzzles_heading }}</h1>
+        <div class="actions">
+            <span class="oxi-badge" id="puz-streak-badge">&#128293; 0</span>
+            <span class="oxi-badge" id="puz-solved-badge">&#10003; 0</span>
+            <button type="button" class="btn btn-sm" id="btn-next-puzzle">{{ t.puzzles_next }} &rarr;</button>
+        </div>
+    </div>
+
+    <div class="practice-layout">
+        <div class="practice-board-wrap">
+            <div id="puzzles-loading" class="practice-loading">
+                <div class="chess-loader" aria-hidden="true">
+                    <span class="chess-loader-piece chess-loader-knight">&#9822;</span>
+                    <span class="chess-loader-piece chess-loader-rook">&#9820;</span>
+                    <span class="chess-loader-piece chess-loader-bishop">&#9815;</span>
+                </div>
+                <span class="chess-loader-text">{{ t.practice_loading }}</span>
+            </div>
+            <chess-board id="puzzles-board" square-size="64" board-theme="{{ board_theme }}"
+                         data-ctx-theme="{{ t.ctx_board_theme }}"
+                         data-ctx-flipped="{{ t.ctx_flipped }}"
+                         data-ctx-save-pgn="{{ t.ctx_save_pgn }}"
+                         data-ctx-save-diagram="{{ t.ctx_save_diagram }}"
+                         style="display: none;"></chess-board>
+        </div>
+
+        <section class="card practice-panel">
+            <div class="puzzles-filters">
+                <div class="oxi-field" style="margin-bottom: 0;">
+                    <label for="puz-difficulty">{{ t.puzzles_difficulty }}</label>
+                    <select id="puz-difficulty">
+                        <option value="any">{{ t.puzzles_diff_any }}</option>
+                        <option value="beginner">{{ t.puzzles_diff_beginner }}</option>
+                        <option value="intermediate" selected>{{ t.puzzles_diff_intermediate }}</option>
+                        <option value="advanced">{{ t.puzzles_diff_advanced }}</option>
+                        <option value="master">{{ t.puzzles_diff_master }}</option>
+                    </select>
+                </div>
+                <div class="oxi-field" style="margin-bottom: 0;">
+                    <label for="puz-theme">{{ t.puzzles_theme }}</label>
+                    <select id="puz-theme">
+                        <option value="">{{ t.puzzles_theme_any }}</option>
+                        <option value="mateIn1">{{ t.puzzles_t_mate1 }}</option>
+                        <option value="mateIn2">{{ t.puzzles_t_mate2 }}</option>
+                        <option value="mateIn3">{{ t.puzzles_t_mate3 }}</option>
+                        <option value="fork">{{ t.puzzles_t_fork }}</option>
+                        <option value="pin">{{ t.puzzles_t_pin }}</option>
+                        <option value="skewer">{{ t.puzzles_t_skewer }}</option>
+                        <option value="discoveredAttack">{{ t.puzzles_t_discovered }}</option>
+                        <option value="sacrifice">{{ t.puzzles_t_sacrifice }}</option>
+                        <option value="backRankMate">{{ t.puzzles_t_backrank }}</option>
+                        <option value="smotheredMate">{{ t.puzzles_t_smothered }}</option>
+                        <option value="deflection">{{ t.puzzles_t_deflection }}</option>
+                        <option value="promotion">{{ t.puzzles_t_promotion }}</option>
+                        <option value="endgame">{{ t.puzzles_t_endgame }}</option>
+                        <option value="middlegame">{{ t.puzzles_t_middlegame }}</option>
+                        <option value="opening">{{ t.puzzles_t_opening }}</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="puzzles-meta-bar">
+                <span class="oxi-badge" id="puz-id-badge" hidden></span>
+                <span class="oxi-badge" id="puz-rating-badge" hidden></span>
+            </div>
+
+            <div id="puz-status-banner" class="puzzles-banner" role="status" aria-live="polite">
+                {{ t.puzzles_loading }}
+            </div>
+
+            <div id="puz-hint-box" class="puzzles-hint-box" hidden></div>
+
+            <div id="puz-themes-wrap" class="puzzles-themes-wrap" hidden></div>
+
+            <div class="practice-actions-row">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-puz-hint">&#128161; {{ t.puzzles_hint }}</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-puz-solution">&#128065; {{ t.puzzles_solution }}</button>
+            </div>
+
+            <div class="practice-nav-row">
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-first" title="{{ t.practice_first }}">&#9198;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-prev" title="{{ t.practice_prev }}">&#9664;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-next" title="{{ t.practice_next }}">&#9654;</button>
+                <button type="button" class="btn btn-nav-soft btn-sm" id="btn-last" title="{{ t.practice_last }}">&#9197;</button>
+            </div>
+
+            <div class="practice-actions-row">
+                <button type="button" class="btn btn-accent btn-sm" id="btn-flip">{{ t.practice_flip }}</button>
+                <button type="button" class="btn btn-sm" id="btn-open-practice">&#9822; {{ t.library_open_practice }}</button>
+            </div>
+
+            <div class="oxi-field" style="margin-bottom: 0;">
+                <label for="cbo-themes">{{ t.practice_board_theme }}</label>
+                <select id="cbo-themes"></select>
+            </div>
+        </section>
+    </div>
+</div>
+{#endblock #}

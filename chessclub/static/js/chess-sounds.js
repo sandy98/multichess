@@ -169,6 +169,18 @@
         scheduleTone(ctx, now, { freq: 1567.98, gain: 0.035, dur: 0.075, type: 'triangle' });
     };
 
+    // Short low descending buzz/thud for a wrong puzzle move (rejection cue)
+    const playWrong = (force = false) => {
+        if (!force && !isEnabled()) return;
+        const ctx = getCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        scheduleTone(ctx, now, { freq: 210, endFreq: 165, gain: 0.14, dur: 0.11, type: 'sawtooth' });
+        scheduleTone(ctx, now, { freq: 150, endFreq: 120, gain: 0.12, dur: 0.11, type: 'triangle' });
+        scheduleTone(ctx, now + 0.11, { freq: 155, endFreq: 110, gain: 0.15, dur: 0.16, type: 'sawtooth' });
+        scheduleTone(ctx, now + 0.11, { freq: 110, endFreq: 85, gain: 0.13, dur: 0.16, type: 'triangle' });
+    };
+
     const playForSan = (san, { gameOver = false } = {}) => {
         if (!isEnabled()) return;
         const s = String(san || '').trim();
@@ -198,6 +210,7 @@
         playOffer,
         playDeclined,
         playMessage,
+        playWrong,
         playForSan,
         playPreview,
     };
