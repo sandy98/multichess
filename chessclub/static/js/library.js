@@ -45,8 +45,17 @@ function initLibraryRoom() {
     let currentGameLabel = '';
     let pendingGameLabel = '';
     let activeGen = 0;
-    let openPgnCtx = null; // { url, leavesEl, rowEl, badgeEl, iconEl, chevEl }
+    let openPgnCtx = null; // { url, panelEl, leavesEl, btnEl, countEl }
     let treeLoaded = false;
+
+    const BOOK_PALETTES = ['forest', 'burgundy', 'navy', 'leather', 'olive', 'espresso'];
+    const hashStr = (s) => {
+        let h = 0;
+        for (let i = 0; i < s.length; i++) {
+            h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        }
+        return Math.abs(h);
+    };
 
     const saveState = () => {
         try {
@@ -115,11 +124,10 @@ function initLibraryRoom() {
 
     const collapseOpenPgn = () => {
         if (!openPgnCtx) return;
-        openPgnCtx.leavesEl.hidden = true;
+        openPgnCtx.panelEl.hidden = true;
         openPgnCtx.leavesEl.replaceChildren();
-        openPgnCtx.rowEl.setAttribute('aria-expanded', 'false');
-        openPgnCtx.iconEl.textContent = openPgnCtx.closedIcon;
-        openPgnCtx.chevEl.textContent = '▸';
+        openPgnCtx.btnEl.classList.remove('is-open');
+        openPgnCtx.btnEl.setAttribute('aria-expanded', 'false');
         openPgnCtx = null;
     };
 
@@ -135,11 +143,11 @@ function initLibraryRoom() {
 
             const leafBtn = document.createElement('button');
             leafBtn.type = 'button';
-            leafBtn.className = 'lib-tree-row lib-tree-leaf';
+            leafBtn.className = 'book-toc-leaf';
             leafBtn.setAttribute('role', 'treeitem');
-            leafBtn.innerHTML = '<span class="lib-tree-icon" aria-hidden="true">&#9823;</span>';
+            leafBtn.innerHTML = '<span class="book-toc-piece" aria-hidden="true">&#9823;</span>';
             const lblSpan = document.createElement('span');
-            lblSpan.className = 'lib-tree-label';
+            lblSpan.className = 'book-toc-label';
             lblSpan.textContent = data.label;
             leafBtn.appendChild(lblSpan);
 
@@ -155,16 +163,16 @@ function initLibraryRoom() {
             });
 
             openPgnCtx.leavesEl.appendChild(leafBtn);
-            const count = openPgnCtx.leavesEl.querySelectorAll('.lib-tree-leaf').length;
-            openPgnCtx.badgeEl.textContent = String(count);
-            openPgnCtx.badgeEl.hidden = false;
+            const count = openPgnCtx.leavesEl.querySelectorAll('.book-toc-leaf').length;
+            openPgnCtx.countEl.textContent = String(count);
+            openPgnCtx.countEl.hidden = false;
         } else if (data.type === 'LOAD_DONE') {
             if (data.gen && data.gen < activeGen) return;
             if (!openPgnCtx) return;
             const loadingNode = openPgnCtx.leavesEl.querySelector('.lib-tree-status');
             if (loadingNode) loadingNode.remove();
-            openPgnCtx.badgeEl.textContent = String(data.count);
-            openPgnCtx.badgeEl.hidden = false;
+            openPgnCtx.countEl.textContent = String(data.count);
+            openPgnCtx.countEl.hidden = false;
             if (data.count === 0) {
                 const empty = document.createElement('div');
                 empty.className = 'lib-tree-status';
@@ -181,128 +189,187 @@ function initLibraryRoom() {
         }
     };
 
-    const renderTreeNode = (node) => {
-        const branch = document.createElement('div');
-        branch.className = 'lib-tree-branch';
+    const countPgnDesc = (node) => {
+        if (node.type === 'pgn') return 1;
+        if (!Array.isArray(node.children)) return 0;
+        return node.children.reduce((acc, c) => acc + countPgnDesc(c), 0);
+    };
 
-        if (node.type === 'folder') {
-            const rowBtn = document.createElement('button');
-            rowBtn.type = 'button';
-            rowBtn.className = 'lib-tree-row lib-tree-folder';
-            rowBtn.setAttribute('role', 'treeitem');
-            rowBtn.setAttribute('aria-expanded', 'false');
+    const renderBookSpine = (node, shelfPanelEl, shelfPanelTitleEl, shelfPanelCountEl, shelfLeavesEl) => {
+        const h = hashStr(node.name || '');
+        const palette = node.source === 'lounge'
+            ? 'lounge'
+            : BOOK_PALETTES[h % BOOK_PALETTES.length];
+        const heightPx = 122 + (h % 20); // subtle organic book height variation
 
-            const chev = document.createElement('span');
-            chev.className = 'lib-tree-chev';
-            chev.textContent = '▸';
+        const bookBtn = document.createElement('button');
+        bookBtn.type = 'button';
+        bookBtn.className = `book-spine book-spine-${palette}`;
+        bookBtn.style.height = `${heightPx}px`;
+        bookBtn.title = node.name;
+        bookBtn.setAttribute('role', 'treeitem');
+        bookBtn.setAttribute('aria-expanded', 'false');
 
-            const icon = document.createElement('span');
-            icon.className = 'lib-tree-icon';
-            icon.textContent = '📁';
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'book-spine-title';
+        titleSpan.textContent = node.name;
+        bookBtn.appendChild(titleSpan);
 
-            const label = document.createElement('span');
-            label.className = 'lib-tree-label';
-            label.textContent = node.name;
-
-            rowBtn.append(chev, icon, label);
-            branch.appendChild(rowBtn);
-
-            const childrenEl = document.createElement('div');
-            childrenEl.className = 'lib-tree-children';
-            childrenEl.setAttribute('role', 'group');
-            childrenEl.hidden = true;
-
-            if (Array.isArray(node.children) && node.children.length > 0) {
-                for (const child of node.children) {
-                    childrenEl.appendChild(renderTreeNode(child));
-                }
-            } else {
-                const empty = document.createElement('div');
-                empty.className = 'lib-tree-status';
-                empty.textContent = labels.emptyFolder;
-                childrenEl.appendChild(empty);
-            }
-            branch.appendChild(childrenEl);
-
-            rowBtn.addEventListener('click', () => {
-                const willOpen = childrenEl.hidden;
-                childrenEl.hidden = !willOpen;
-                rowBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-                chev.textContent = willOpen ? '▾' : '▸';
-                icon.textContent = willOpen ? '📂' : '📁';
-            });
-            return branch;
-        }
-
-        // Secondary branch: PGN file (or dynamic Lounge year/month subfolder)
-        const isLoungeSubfolder = node.source === 'lounge';
-        const closedIcon = isLoungeSubfolder ? '📁' : '📄';
-        const openIcon = isLoungeSubfolder ? '📂' : '📖';
-
-        const rowBtn = document.createElement('button');
-        rowBtn.type = 'button';
-        rowBtn.className = 'lib-tree-row lib-tree-pgn';
-        rowBtn.setAttribute('role', 'treeitem');
-        rowBtn.setAttribute('aria-expanded', 'false');
-
-        const chev = document.createElement('span');
-        chev.className = 'lib-tree-chev';
-        chev.textContent = '▸';
-
-        const icon = document.createElement('span');
-        icon.className = 'lib-tree-icon';
-        icon.textContent = closedIcon;
-
-        const label = document.createElement('span');
-        label.className = 'lib-tree-label';
-        label.textContent = node.name;
-
-        const badge = document.createElement('span');
-        badge.className = 'oxi-badge lib-tree-count';
-        if (typeof node.count === 'number') {
-            badge.textContent = String(node.count);
-        } else {
-            badge.hidden = true;
-        }
-
-        rowBtn.append(chev, icon, label, badge);
-        branch.appendChild(rowBtn);
-
-        const leavesEl = document.createElement('div');
-        leavesEl.className = 'lib-tree-children lib-tree-leaves';
-        leavesEl.setAttribute('role', 'group');
-        leavesEl.hidden = true;
-        branch.appendChild(leavesEl);
-
-        rowBtn.addEventListener('click', () => {
-            const isCurrentlyOpen = openPgnCtx && openPgnCtx.rowEl === rowBtn;
+        bookBtn.addEventListener('click', () => {
+            const isCurrentlyOpen = openPgnCtx && openPgnCtx.btnEl === bookBtn;
             if (isCurrentlyOpen) {
                 collapseOpenPgn();
                 return;
             }
             collapseOpenPgn();
+            shelfPanelTitleEl.textContent = node.name;
+            if (typeof node.count === 'number') {
+                shelfPanelCountEl.textContent = String(node.count);
+                shelfPanelCountEl.hidden = false;
+            } else {
+                shelfPanelCountEl.hidden = true;
+            }
+            shelfLeavesEl.innerHTML = `<div class="lib-tree-status">${labels.loadingGames}</div>`;
+            shelfPanelEl.hidden = false;
+            bookBtn.classList.add('is-open');
+            bookBtn.setAttribute('aria-expanded', 'true');
+
             openPgnCtx = {
                 url: node.url,
-                leavesEl,
-                rowEl: rowBtn,
-                badgeEl: badge,
-                iconEl: icon,
-                chevEl: chev,
-                closedIcon,
+                panelEl: shelfPanelEl,
+                leavesEl: shelfLeavesEl,
+                btnEl: bookBtn,
+                countEl: shelfPanelCountEl,
             };
-            leavesEl.hidden = false;
-            leavesEl.innerHTML = `<div class="lib-tree-status">${labels.loadingGames}</div>`;
-            rowBtn.setAttribute('aria-expanded', 'true');
-            chev.textContent = '▾';
-            icon.textContent = openIcon;
+
             worker.postMessage({
                 type: 'LOAD_FILE',
                 url: node.url,
                 filename: 'games.pgn',
             });
+
+            // Gently scroll the opened parchment index into view
+            setTimeout(() => {
+                if (shelfPanelEl && !shelfPanelEl.hidden) {
+                    shelfPanelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }, 60);
         });
 
-        return branch;
+        return bookBtn;
+    };
+
+    const renderShelfSection = (node, depth = 0) => {
+        const section = document.createElement('div');
+        section.className = `shelf-section${depth > 0 ? ' is-nested' : ''}`;
+
+        // Brass plaque header to toggle this shelf open/closed
+        const plaqueBtn = document.createElement('button');
+        plaqueBtn.type = 'button';
+        plaqueBtn.className = `shelf-plaque${node.source === 'lounge' ? ' is-lounge' : ''}`;
+        plaqueBtn.setAttribute('role', 'treeitem');
+        plaqueBtn.setAttribute('aria-expanded', 'false');
+
+        const chev = document.createElement('span');
+        chev.className = 'shelf-plaque-chev';
+        chev.textContent = '▸';
+
+        const icon = document.createElement('span');
+        icon.className = 'shelf-plaque-icon';
+        icon.textContent = node.source === 'lounge' ? '♔' : '📁';
+
+        const label = document.createElement('span');
+        label.className = 'shelf-plaque-title';
+        label.textContent = node.name;
+
+        const volCount = countPgnDesc(node);
+        const volBadge = document.createElement('span');
+        volBadge.className = 'shelf-plaque-count';
+        volBadge.textContent = String(volCount);
+
+        plaqueBtn.append(chev, icon, label, volBadge);
+        section.appendChild(plaqueBtn);
+
+        const bodyEl = document.createElement('div');
+        bodyEl.className = 'shelf-body';
+        bodyEl.setAttribute('role', 'group');
+        bodyEl.hidden = true;
+
+        const children = Array.isArray(node.children) ? node.children : [];
+        const subfolders = children.filter((c) => c.type === 'folder');
+        const books = children.filter((c) => c.type === 'pgn');
+
+        if (books.length > 0) {
+            const bayEl = document.createElement('div');
+            bayEl.className = 'shelf-bay';
+
+            const rowEl = document.createElement('div');
+            rowEl.className = 'shelf-books-row';
+
+            const plankEl = document.createElement('div');
+            plankEl.className = 'shelf-plank';
+            plankEl.setAttribute('aria-hidden', 'true');
+
+            // Open-book parchment panel for whichever volume is pulled from this shelf
+            const panelEl = document.createElement('div');
+            panelEl.className = 'book-open-panel';
+            panelEl.hidden = true;
+
+            const panelHead = document.createElement('div');
+            panelHead.className = 'book-open-head';
+            const panelTitle = document.createElement('span');
+            panelTitle.className = 'book-open-title';
+            const panelCount = document.createElement('span');
+            panelCount.className = 'oxi-badge lib-tree-count';
+            panelCount.hidden = true;
+            const panelClose = document.createElement('button');
+            panelClose.type = 'button';
+            panelClose.className = 'book-open-close';
+            panelClose.innerHTML = '&times;';
+            panelClose.addEventListener('click', () => collapseOpenPgn());
+            panelHead.append(panelTitle, panelCount, panelClose);
+
+            const leavesEl = document.createElement('div');
+            leavesEl.className = 'book-toc-list';
+            leavesEl.setAttribute('role', 'group');
+
+            panelEl.append(panelHead, leavesEl);
+
+            for (const bk of books) {
+                rowEl.appendChild(renderBookSpine(bk, panelEl, panelTitle, panelCount, leavesEl));
+            }
+
+            bayEl.append(rowEl, plankEl, panelEl);
+            bodyEl.appendChild(bayEl);
+        }
+
+        for (const sf of subfolders) {
+            bodyEl.appendChild(renderShelfSection(sf, depth + 1));
+        }
+
+        if (books.length === 0 && subfolders.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'lib-tree-status';
+            empty.textContent = labels.emptyFolder;
+            bodyEl.appendChild(empty);
+        }
+
+        section.appendChild(bodyEl);
+
+        plaqueBtn.addEventListener('click', () => {
+            const willOpen = bodyEl.hidden;
+            bodyEl.hidden = !willOpen;
+            plaqueBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            chev.textContent = willOpen ? '▾' : '▸';
+            if (node.source !== 'lounge') {
+                icon.textContent = willOpen ? '📂' : '📁';
+            }
+            if (!willOpen && openPgnCtx && section.contains(openPgnCtx.panelEl)) {
+                collapseOpenPgn();
+            }
+        });
+
+        return section;
     };
 
     const loadLibraryTree = async () => {
@@ -316,8 +383,18 @@ function initLibraryRoom() {
                 treeEl.innerHTML = `<p class="lounge-empty">${labels.emptyFolder}</p>`;
                 return;
             }
-            for (const node of nodes) {
-                treeEl.appendChild(renderTreeNode(node));
+            const topFolders = nodes.filter((n) => n.type === 'folder');
+            const loosePgns = nodes.filter((n) => n.type === 'pgn');
+            for (const folder of topFolders) {
+                treeEl.appendChild(renderShelfSection(folder, 0));
+            }
+            if (loosePgns.length > 0) {
+                treeEl.appendChild(
+                    renderShelfSection(
+                        { type: 'folder', name: 'Classics', children: loosePgns },
+                        0
+                    )
+                );
             }
             treeLoaded = true;
         } catch (err) {

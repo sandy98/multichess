@@ -2341,82 +2341,348 @@ dialog.library-dialog::backdrop {
 }
 
 /* -------------------------------------------------------------------------
-   Library Tree Browser Dialog
+   Library Wooden Bookshelf Dialog
    ------------------------------------------------------------------------- */
 
 .library-tree-dialog {
-    width: min(560px, 94vw);
-    max-height: 85vh;
+    width: min(820px, 95vw);
+    max-height: 88vh;
+    background: linear-gradient(180deg, #3c2415 0%, #2a180d 100%);
+    color: #f4ead7;
+    border: 2px solid #8a642c;
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 224, 160, 0.25);
+}
+
+.library-tree-dialog .library-dialog-header h2 {
+    color: #f2d58b;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
 
 .library-tree {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
-    max-height: 58vh;
+    gap: 0.7rem;
+    max-height: 62vh;
     overflow-y: auto;
-    padding: 0.45rem;
-    border: 1px solid var(--oxi-border);
+    padding: 0.85rem;
+    border: 3px solid #53321c;
     border-radius: 10px;
-    background: var(--oxi-bg);
-    margin-bottom: 0.85rem;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 215, 160, 0.025) 0px,
+            rgba(255, 215, 160, 0.025) 2px,
+            transparent 2px,
+            transparent 9px
+        ),
+        linear-gradient(180deg, #1d110a 0%, #26160c 50%, #1a0f08 100%);
+    box-shadow: inset 0 6px 20px rgba(0, 0, 0, 0.75);
+    margin-bottom: 0.9rem;
 }
 
-.lib-tree-branch {
+.shelf-section {
     display: flex;
     flex-direction: column;
+    gap: 0.4rem;
 }
 
-.lib-tree-row {
+.shelf-section.is-nested {
+    margin-left: 0.9rem;
+    padding-left: 0.7rem;
+    border-left: 2px solid rgba(212, 175, 55, 0.3);
+}
+
+/* Brass section plaque */
+.shelf-plaque {
     display: flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.55rem;
     width: 100%;
     text-align: left;
-    background: transparent;
-    color: var(--oxi-text);
-    border: 1px solid transparent;
-    border-radius: 7px;
-    padding: 0.42rem 0.55rem;
-    font-size: 0.93rem;
+    padding: 0.48rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid #c99d43;
+    background: linear-gradient(180deg, #d7b15b 0%, #a97f2d 52%, #8e6620 100%);
+    color: #1f1308;
     font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background-color 0.12s ease, border-color 0.12s ease;
+    box-shadow:
+        0 3px 8px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 245, 204, 0.65);
+    transition: filter 0.14s ease, transform 0.14s ease;
 }
 
-.lib-tree-row:hover {
-    background: rgba(212, 175, 55, 0.14);
-    border-color: rgba(212, 175, 55, 0.3);
+.shelf-plaque:hover {
+    filter: brightness(1.08);
 }
 
-.lib-tree-folder {
-    font-weight: 700;
+.shelf-plaque.is-lounge {
+    background: linear-gradient(180deg, #2b6e49 0%, #19472e 100%);
+    border-color: #d4af37;
+    color: #f6e7bd;
+    box-shadow:
+        0 3px 10px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(212, 175, 55, 0.45);
 }
 
-.lib-tree-pgn {
-    font-weight: 600;
-}
-
-.lib-tree-leaf {
-    font-size: 0.88rem;
-    padding: 0.35rem 0.55rem;
-}
-
-.lib-tree-chev {
+.shelf-plaque-chev {
+    font-size: 0.85rem;
     width: 0.9rem;
     flex: 0 0 0.9rem;
     text-align: center;
-    color: var(--oxi-muted);
-    font-size: 0.8rem;
 }
 
-.lib-tree-icon {
+.shelf-plaque-icon {
     flex: 0 0 auto;
     font-size: 1rem;
     line-height: 1;
 }
 
-.lib-tree-label {
+.shelf-plaque-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.shelf-plaque-count {
+    flex: 0 0 auto;
+    padding: 0.1rem 0.48rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+}
+
+.shelf-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.shelf-body[hidden] {
+    display: none;
+}
+
+/* Shelf bay: standing books + wooden plank */
+.shelf-bay {
+    display: flex;
+    flex-direction: column;
+}
+
+.shelf-books-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 4px;
+    padding: 14px 10px 0 10px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.1) 100%);
+    border-radius: 6px 6px 0 0;
+}
+
+.shelf-plank {
+    height: 14px;
+    border-radius: 2px 2px 5px 5px;
+    background: linear-gradient(180deg, #8c5730 0%, #6d3f1f 48%, #472711 100%);
+    border-top: 1px solid rgba(255, 219, 168, 0.35);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.65);
+    margin-bottom: 4px;
+}
+
+/* Standing leather-bound book spines */
+.book-spine {
+    position: relative;
+    width: 34px;
+    min-width: 34px;
+    padding: 10px 3px;
+    border: 1px solid rgba(0, 0, 0, 0.55);
+    border-bottom: none;
+    border-radius: 4px 4px 1px 1px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #f4dca0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    box-shadow:
+        inset 3px 0 4px rgba(255, 255, 255, 0.14),
+        inset -3px 0 5px rgba(0, 0, 0, 0.45),
+        2px 0 4px rgba(0, 0, 0, 0.5);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.book-spine::before,
+.book-spine::after {
+    content: "";
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #e4be63, transparent);
+    opacity: 0.85;
+}
+
+.book-spine::before {
+    top: 7px;
+}
+
+.book-spine::after {
+    bottom: 7px;
+}
+
+.book-spine:hover {
+    transform: translateY(-8px);
+    filter: brightness(1.14);
+    box-shadow:
+        inset 3px 0 5px rgba(255, 255, 255, 0.2),
+        0 8px 14px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(228, 190, 99, 0.65);
+    z-index: 2;
+}
+
+.book-spine.is-open {
+    transform: translateY(-12px);
+    filter: brightness(1.18);
+    box-shadow:
+        0 10px 18px rgba(0, 0, 0, 0.7),
+        0 0 0 2px #f2cd6d;
+    z-index: 3;
+}
+
+.book-spine-forest {
+    background: linear-gradient(90deg, #163a28 0%, #245a3f 45%, #133122 100%);
+}
+.book-spine-burgundy {
+    background: linear-gradient(90deg, #521420 0%, #7d2233 45%, #420f19 100%);
+}
+.book-spine-navy {
+    background: linear-gradient(90deg, #162640 0%, #253f68 45%, #111d32 100%);
+}
+.book-spine-leather {
+    background: linear-gradient(90deg, #55301a 0%, #7d4929 45%, #432412 100%);
+}
+.book-spine-olive {
+    background: linear-gradient(90deg, #2d3c21 0%, #445a32 45%, #233019 100%);
+}
+.book-spine-espresso {
+    background: linear-gradient(90deg, #322119 0%, #4d3428 45%, #261812 100%);
+}
+.book-spine-lounge {
+    background: linear-gradient(90deg, #17432c 0%, #286947 45%, #123623 100%);
+    color: #ffe396;
+}
+
+.book-spine-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    max-height: calc(100% - 14px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* Open-book parchment index panel */
+.book-open-panel {
+    margin-top: 0.45rem;
+    border-radius: 8px;
+    border: 2px solid #b58d47;
+    background: linear-gradient(180deg, #fbf4e3 0%, #f1e4c6 100%);
+    color: #24190e;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(139, 98, 42, 0.14);
+    overflow: hidden;
+}
+
+[data-theme="chessy-dark"] .book-open-panel {
+    background: linear-gradient(180deg, #222922 0%, #19201a 100%);
+    color: #f2ead8;
+    border-color: #a5823b;
+}
+
+.book-open-panel[hidden] {
+    display: none;
+}
+
+.book-open-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.48rem 0.75rem;
+    border-bottom: 1px solid rgba(165, 130, 59, 0.4);
+    background: rgba(165, 130, 59, 0.14);
+}
+
+.book-open-title {
+    flex: 1 1 auto;
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-size: 0.96rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.book-open-close {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+    opacity: 0.75;
+}
+
+.book-open-close:hover {
+    opacity: 1;
+}
+
+.book-toc-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 0.2rem 0.5rem;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 0.45rem 0.55rem;
+}
+
+.book-toc-leaf {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    color: inherit;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0.34rem 0.5rem;
+    font-size: 0.85rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.book-toc-leaf:hover {
+    background: rgba(212, 175, 55, 0.22);
+    border-color: rgba(165, 130, 59, 0.45);
+}
+
+.book-toc-piece {
+    flex: 0 0 auto;
+    opacity: 0.85;
+}
+
+.book-toc-label {
     flex: 1 1 auto;
     min-width: 0;
     overflow: hidden;
@@ -2429,29 +2695,22 @@ dialog.library-dialog::backdrop {
     font-size: 0.74rem;
 }
 
-.lib-tree-children {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    margin-left: 1.15rem;
-    padding-left: 0.55rem;
-    border-left: 1px dashed var(--oxi-border);
-}
-
-.lib-tree-children[hidden] {
-    display: none;
-}
-
 .lib-tree-status {
-    padding: 0.35rem 0.55rem;
-    font-size: 0.84rem;
-    color: var(--oxi-muted);
+    padding: 0.45rem 0.65rem;
+    font-size: 0.85rem;
+    color: #c9b99b;
     font-style: italic;
+}
+
+.book-open-panel .lib-tree-status {
+    color: inherit;
+    opacity: 0.75;
 }
 
 .library-dialog-actions-center {
     justify-content: center;
 }
+
 
 
 
